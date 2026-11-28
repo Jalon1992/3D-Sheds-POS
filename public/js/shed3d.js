@@ -8,6 +8,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { shedGeometry, resolvePlacement, FLOOR_Y, WALL_T, rakeTailLevel } from './shared/geometry.js';
+import { doorColorId } from './shared/pricing.js';
 
 const T = WALL_T;
 
@@ -167,8 +168,9 @@ const metalRoofTex = () => canvasTex('ag-panel', 1024, (g, n) => {
   for (const fx of [0.18, 0.68]) {
     for (let i = 0; i < ribs; i++) for (const off of [0.2, 0.8]) {
       const cx = n * fx, cy = i * step + step * off;
-      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(cx + 1.5, cy + 1.5, 5, 0, 7); g.fill();
-      g.fillStyle = '#f0f0f0'; g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill();
+      // faint: high-contrast specks sparkle when the roof is seen far off or edge-on (the 3D screws show up close)
+      g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.arc(cx + 1, cy + 1, 5, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill();
     }
   }
 }, 3);
@@ -184,6 +186,11 @@ const plyTex = () => canvasTex('ply', 256, (g, n) => {
   g.fillStyle = '#d9b98a'; g.fillRect(0, 0, n, n);
   for (let y = 0; y < n; y += 2) { g.fillStyle = `rgba(110,70,30,${Math.random() * 0.12})`; g.fillRect(0, y, n, 1 + Math.random() * 2); }
   g.fillStyle = 'rgba(80,50,20,.4)'; g.fillRect(0, n - 2, n, 2); g.fillRect(n - 2, 0, 2, n);
+}, 4);
+const lumberTex = () => canvasTex('lumber', 256, (g, n) => {   // pine 2x4: pale yellow with soft grain streaks
+  g.fillStyle = '#e8cf9e'; g.fillRect(0, 0, n, n);
+  for (let y = 0; y < n; y += 3) { g.fillStyle = `rgba(160,110,50,${Math.random() * 0.14})`; g.fillRect(0, y, n, 1 + Math.random() * 2); }
+  for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(120,75,30,.25)'; g.beginPath(); g.ellipse(Math.random() * n, Math.random() * n, 6, 2.5, 0, 0, 7); g.fill(); }
 }, 4);
 const grassTex = () => canvasTex('grass', 256, (g, n) => {
   g.fillStyle = '#7f9a5c'; g.fillRect(0, 0, n, n);
@@ -225,8 +232,8 @@ function makeMaterials(style, colors) {
     roofTex,
     roof: (u, v) => new THREE.MeshStandardMaterial({ color: c(colors.roof, '#3a3c3e'), map: tiled(roofTex, u, v), roughness: style.roof_material === 'metal' ? 0.4 : 0.95, metalness: style.roof_material === 'metal' ? 0.35 : 0 }),
     roofPlain: new THREE.MeshStandardMaterial({ color: c(colors.roof, '#3a3c3e').multiplyScalar(0.85), roughness: 0.8 }),
-    roofTrim: new THREE.MeshStandardMaterial({ color: c(colors.roof, '#3a3c3e'), roughness: 0.42, metalness: 0.45 }),
-    agPanel: new THREE.MeshStandardMaterial({ color: c(colors.roof, '#3a3c3e'), roughness: 0.38, metalness: 0.55, side: THREE.DoubleSide }),
+    roofTrim: new THREE.MeshStandardMaterial({ color: c(colors.roof, '#3a3c3e'), roughness: 0.65, metalness: 0.35 }),   // satin, like the panels
+    agPanel: new THREE.MeshStandardMaterial({ color: c(colors.roof, '#3a3c3e'), roughness: 0.75, metalness: 0.3, side: THREE.DoubleSide }),   // satin painted steel: shinier settings made the thin ribs sparkle as the camera moved
     screw: new THREE.MeshStandardMaterial({ color: c(colors.roof, '#3a3c3e').multiplyScalar(0.8), roughness: 0.35, metalness: 0.6 }),
     door: new THREE.MeshStandardMaterial({ color: c(colors.door, colors.trim || '#f4f4ef'), roughness: 0.6 }),
     window: new THREE.MeshStandardMaterial({ color: c(colors.window, colors.trim || '#f4f4ef'), roughness: 0.55 }),
@@ -265,36 +272,137 @@ function rbox(w, h, d, r, mat, x, y, z, parent) {
 // z = outward. For "opening" kinds, z = 0 is the CENTRE of the wall (exterior face at +T/2).
 // ---------------------------------------------------------------------------
 function casing(g, w, h, M, zOut, withSill) {
+  if (M.noCasing) return; // exported .glb files: the builder adds its own trim around the opening
   const cw = M.cw ?? 0.33, ct = 0.06;
-  box(cw, h + cw, ct, M.trim, -w / 2 - cw / 2, (h + cw) / 2, zOut + ct / 2, g);
-  box(cw, h + cw, ct, M.trim, w / 2 + cw / 2, (h + cw) / 2, zOut + ct / 2, g);
-  box(w + cw * 2 + 0.1, cw, ct + 0.02, M.trim, 0, h + cw / 2, zOut + ct / 2, g);
-  if (withSill) box(w + cw * 2 + 0.2, 0.12, 0.28, M.trim, 0, -0.06, zOut + 0.1, g);
+  // windows/vents: flat picture-frame casing all the way around (no projecting sill); doors: sides + head only
+  // the casing laps 3/8" over the opening, like real trim: with its edge exactly on the opening's edge, a hairline
+  // of the opening's raw side showed and hid as the camera moved (a shimmering line around doors and windows)
+  const ov = 0.03, lo = withSill ? ov : 0, sh = h - ov - lo;   // sides run between the head and sill boards (no overlapping faces)
+  box(cw, sh, ct, M.trim, -w / 2 - cw / 2 + ov, lo + sh / 2, zOut + ct / 2, g);
+  box(cw, sh, ct, M.trim, w / 2 + cw / 2 - ov, lo + sh / 2, zOut + ct / 2, g);
+  // windows: head and bottom are flush with the sides (a clean flat frame); doors keep the small head-trim ears
+  box(w + cw * 2 - ov * 2 + (withSill ? 0 : 0.1), cw, ct + (withSill ? 0 : 0.02), M.trim, 0, h + cw / 2 - ov, zOut + ct / 2, g);
+  if (withSill) box(w + cw * 2 - ov * 2, cw, ct, M.trim, 0, -cw / 2 + ov, zOut + ct / 2, g);
+}
+// Carriage-house door leaf (matches the 72" double / 36" single carriage doors): 5-lite window across the top,
+// framed upper & lower panels of vertical boards, black strap hinges on the hinge side.
+// Body = door color, window grid = trim color, hardware black.
+function carriageLeaf(g, w, h, M, x, zf, hingeSide, { window: hasWin = true } = {}) {
+  const T0 = 0.1, F = 0.05;                     // slab and frame-board thickness
+  const groove = M.doorGroove || (M.doorGroove = M.door.clone());
+  groove.color = M.door.color.clone().multiplyScalar(0.72);
+  const zb = zf + T0 / 2 + F / 2, s = Math.min(0.36, w * 0.12);   // stile width ~4.3"
+  // top rail is wide enough (4") to carry the top hinge above the window
+  const topR = 0.34, winH = hasWin ? Math.min(0.95, h * 0.16) : 0, underWin = hasWin ? 0.3 : 0, midR = 0.36, botR = 0.42;
+  const yWinTop = h - topR, yWinBot = yWinTop - winH, yMid = h / 2;   // middle rail centred at half height
+  // backing slab; with a window it's open behind the glass (you see into the building, like the other windows)
+  if (!hasWin) box(w, h, T0, M.door, x, h / 2, zf, g);
+  else {
+    box(w, yWinBot, T0, M.door, x, yWinBot / 2, zf, g);
+    box(w, h - yWinTop, T0, M.door, x, (h + yWinTop) / 2, zf, g);
+    for (const sx of [-1, 1]) box(s, winH, T0, M.door, x + sx * (w / 2 - s / 2), (yWinTop + yWinBot) / 2, zf, g);
+  }
+  // stiles & rails (raised boards)
+  const FR = M.doorFrame || M.door;
+  box(s, h, F, FR, x - w / 2 + s / 2, h / 2, zb, g);
+  box(s, h, F, FR, x + w / 2 - s / 2, h / 2, zb, g);
+  const iw = w - 2 * s;
+  box(iw, topR, F, FR, x, h - topR / 2, zb, g);
+  if (hasWin) box(iw, underWin, F, FR, x, yWinBot - underWin / 2, zb, g);
+  box(iw, midR, F, FR, x, yMid, zb, g);
+  box(iw, botR, F, FR, x, botR / 2, zb, g);
+  // vertical board grooves in the two panels
+  const panels = [[botR, yMid - midR / 2], [yMid + midR / 2, yWinBot - underWin]];
+  const boards = Math.max(3, Math.round(iw / 0.33));
+  for (const [y0, y1] of panels) for (let k = 1; k < boards; k++) box(0.018, y1 - y0, 0.004, groove, x - iw / 2 + iw * k / boards, (y0 + y1) / 2, zf + T0 / 2 + 0.002, g);
+  // shadow line where the raised frame meets each panel, so the frame reads like the real door
+  const zl = zf + T0 / 2 + 0.003;
+  for (const [y0, y1] of panels) {
+    box(iw, 0.03, 0.006, groove, x, y0 + 0.015, zl, g); box(iw, 0.03, 0.006, groove, x, y1 - 0.015, zl, g);
+    box(0.03, y1 - y0, 0.006, groove, x - iw / 2 + 0.015, (y0 + y1) / 2, zl, g); box(0.03, y1 - y0, 0.006, groove, x + iw / 2 - 0.015, (y0 + y1) / 2, zl, g);
+  }
+  // 5-lite window: dark glass, trim-colored frame and muntins
+  if (hasWin) {
+  // same as the other windows: see-through glass in a real opening, with a frame and grids in the window color.
+  // The frame lines the opening (front face just behind the door's raised boards), the grid bars fit between the
+  // frame pieces and stand clear of the glass: no two faces overlap in the same plane (that's what flickers).
+  const wy = (yWinTop + yWinBot) / 2, MW = M.window || M.trim;
+  const gl = box(iw, winH, 0.02, M.glass, x, wy, zf, g); gl.castShadow = false;   // clear glass casts no shadow
+  const fb = 0.06, fd = T0 + 0.03, fz = zf + 0.015, ih = winH - 2 * fb;
+  box(iw, fb, fd, MW, x, yWinTop - fb / 2, fz, g); box(iw, fb, fd, MW, x, yWinBot + fb / 2, fz, g);
+  box(fb, ih, fd, MW, x - iw / 2 + fb / 2, wy, fz, g); box(fb, ih, fd, MW, x + iw / 2 - fb / 2, wy, fz, g);
+  for (let k = 1; k < 5; k++) box(0.045, ih, 0.04, MW, x - iw / 2 + iw * k / 5, wy, zf + 0.04, g);
+  }
+  // T-hinges on the hinge edge: top hinge on the top rail (above the window), middle on the mid rail, bottom on the bottom rail
+  const plateH = 0.4;
+  tHinges(g, M, x + hingeSide * (w / 2), zb + F / 2 + 0.006, -hingeSide, Math.min(0.72, w * 0.3),
+    [[h - topR / 2, Math.min(plateH, topR - 0.04)], [yMid, plateH], [botR / 2 + 0.03, Math.min(plateH, botR - 0.04)]]);
+}
+/** Black T-hinges: an upright plate at the hinge edge (ex) and a strap tapering toward the door's centre (dir = ±1),
+ *  one per [y, plate height] row; hz = the face they sit on. */
+function tHinges(g, M, ex, hz, dir, strapLen, rows) {
+  const plateW = 0.11;
+  const strap = new THREE.Shape([new THREE.Vector2(0, -0.07), new THREE.Vector2(strapLen * 0.35, -0.045), new THREE.Vector2(strapLen, -0.012),
+    new THREE.Vector2(strapLen, 0.012), new THREE.Vector2(strapLen * 0.35, 0.045), new THREE.Vector2(0, 0.07)]);
+  const strapGeo = new THREE.ExtrudeGeometry(strap, { depth: 0.02, bevelEnabled: false });
+  for (const [y, ph] of rows) {
+    box(plateW, ph, 0.022, M.metal, ex + dir * plateW / 2, y, hz + 0.011, g);   // upright plate at the edge
+    const st = new THREE.Mesh(strapGeo, M.metal); st.castShadow = true;
+    st.position.set(ex + dir * (plateW - 0.01), y, hz); st.scale.x = dir; g.add(st);
+    for (const d of [0.2, 0.42].filter(d => d < strapLen)) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 8), M.steel); b.rotation.x = Math.PI / 2; b.position.set(ex + dir * (plateW + d), y, hz + 0.024); b.userData.detail = 0.028; g.add(b); }
+    for (const dy of [-ph * 0.33, ph * 0.33]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 8), M.steel); b.rotation.x = Math.PI / 2; b.position.set(ex + dir * plateW / 2, y + dy, hz + 0.026); b.userData.detail = 0.028; g.add(b); }
+  }
+}
+// roll-up door slat: light face, soft shadowed groove at the bottom edge, small highlight just above it
+const rollupTex = () => canvasTex('rollup', 64, (g, n) => {
+  const gr = g.createLinearGradient(0, 0, 0, n);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.72, '#f1f1f1'); gr.addColorStop(0.8, '#fafafa'); gr.addColorStop(0.86, '#8a8a8a'); gr.addColorStop(0.94, '#5c5c5c'); gr.addColorStop(1, '#d8d8d8');
+  g.fillStyle = gr; g.fillRect(0, 0, n, n);
+});
+const FRAME_H = 0.4; // floor frame depth below the floor line; the siding and corner boards run down over it
+/** Trim with slanted (45°) top corners, as on many garage and carriage doors: a trim-coloured triangle in each top corner. */
+function slantCorners(g, w, h, M) {
+  const c = Math.min(0.85, Math.max(0.4, w * 0.09)), zOut = WALL_T / 2;
+  const tri = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(c, 0), new THREE.Vector2(0, -c)]), { depth: 0.06, bevelEnabled: false });
+  for (const sx of [-1, 1]) { const m = new THREE.Mesh(tri, M.trim); m.position.set(sx * w / 2, h, zOut); m.scale.x = -sx; m.castShadow = true; g.add(m); }
+}
+/** Painted siding colour without the board texture (small parts: coop door body, nest box floor, ramp). */
+const sidingPlain = M => M.sidingPlain || (M.sidingPlain = new THREE.MeshStandardMaterial({ color: M.siding.color.clone(), roughness: 0.85 }));
+/** The siding material (grooved LP panel) scaled to a w x h ft face of a box, so the grooves match the walls. */
+function sidingFor(M, w, h) {
+  const m = M.siding.clone();
+  for (const k of ['map', 'bumpMap']) if (M.siding[k]) { m[k] = M.siding[k].clone(); m[k].repeat.set(M.siding[k].repeat.x * w, M.siding[k].repeat.y * h); m[k].needsUpdate = true; }
+  return m;
 }
 function panelDoorLeaf(g, w, h, M, x, z) {
   box(w, h, 0.12, M.door, x, h / 2, z, g);
   const pw = w - 0.5;
   box(pw, h * 0.38, 0.04, M.door, x, h * 0.72, z + 0.07, g);
   box(pw, h * 0.38, 0.04, M.door, x, h * 0.27, z + 0.07, g);
+  if (M.doorFrame && M.doorFrame !== M.door) {   // trim-colored stiles and rails around the panels
+    const s = 0.25, zf = z + 0.085, F = 0.03;   // face just proud of the raised panels
+    box(s, h, F, M.doorFrame, x - w / 2 + s / 2, h / 2, zf, g); box(s, h, F, M.doorFrame, x + w / 2 - s / 2, h / 2, zf, g);
+    for (const [y, rh] of [[h - (h * 0.09) / 2 - 0.0, h * 0.09], [h * 0.495, h * 0.07], [(h * 0.08) / 2, h * 0.08]]) box(w - 2 * s, rh, F, M.doorFrame, x, y, zf, g);
+  }
 }
 function glassLeaf(g, w, h, M, x, z, lites = [3, 3], glassFrac = 1) {
   const st = 0.28;
   const gh = (h - st * 2) * glassFrac;
   // stiles & rails
-  box(st, h, 0.14, M.door, x - w / 2 + st / 2, h / 2, z, g);
-  box(st, h, 0.14, M.door, x + w / 2 - st / 2, h / 2, z, g);
-  box(w, st, 0.14, M.door, x, h - st / 2, z, g);
+  box(st, h, 0.14, (M.doorFrame || M.door), x - w / 2 + st / 2, h / 2, z, g);
+  box(st, h, 0.14, (M.doorFrame || M.door), x + w / 2 - st / 2, h / 2, z, g);
+  box(w - st * 2, st, 0.14, (M.doorFrame || M.door), x, h - st / 2, z, g);   // rails fit between the stiles (overlapping faces flicker)
   const glassBottom = h - st - gh;
-  box(w, glassBottom > st ? glassBottom : st, 0.14, M.door, x, (glassBottom > st ? glassBottom : st) / 2, z, g);
+  box(w - st * 2, glassBottom > st ? glassBottom : st, 0.14, (M.doorFrame || M.door), x, (glassBottom > st ? glassBottom : st) / 2, z, g);
   if (glassBottom > st + 0.4) { box(w - 0.7, glassBottom - 0.8, 0.04, M.door, x, glassBottom / 2, z + 0.08, g); }
   box(w - st * 2, gh, 0.03, M.glass, x, glassBottom + gh / 2, z, g);
   const [cols, rows] = lites;
-  for (let i = 1; i < cols; i++) box(0.05, gh, 0.16, M.door, x - w / 2 + st + (w - 2 * st) * i / cols, glassBottom + gh / 2, z, g);
-  for (let i = 1; i < rows; i++) box(w - st * 2, 0.05, 0.16, M.door, x, glassBottom + gh * i / rows, z, g);
+  for (let i = 1; i < cols; i++) box(0.05, gh, 0.16, (M.doorFrame || M.door), x - w / 2 + st + (w - 2 * st) * i / cols, glassBottom + gh / 2, z, g);
+  for (let i = 1; i < rows; i++) box(w - st * 2, 0.05, 0.16, (M.doorFrame || M.door), x, glassBottom + gh * i / rows, z, g);
 }
 function handle(g, x, y, z, M) {
   const k = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), M.steel); k.position.set(x, y, z); g.add(k);
-  box(0.1, 0.3, 0.04, M.steel, x, y, z - 0.05, g);
+  box(0.1, 0.3, 0.04, M.steel, x, y, z - 0.035, g);   // backplate sits just proud of the door face (flush = flicker)
 }
 function windowUnit(g, w, h, M, opts = {}) {
   // Exterior casing, sill and interior casing use the TRIM color (matches the rest of the trim);
@@ -308,24 +416,45 @@ function windowUnit(g, w, h, M, opts = {}) {
   box(w, fw, fd, MW, 0, fw / 2, 0.0, g);
   box(fw, h, fd, MW, -w / 2 + fw / 2, h / 2, 0.0, g);
   box(fw, h, fd, MW, w / 2 - fw / 2, h / 2, 0.0, g);
-  const cols = opts.cols ?? 2, rows = opts.rows ?? 2;
   const iw = w - 2 * fw, ih = h - 2 * fw;
-  for (let i = 1; i < cols; i++) box(0.05, ih, 0.08, MW, -iw / 2 + iw * i / cols, h / 2, 0.02, g);
-  for (let i = 1; i < rows; i++) box(iw, 0.05, 0.08, MW, 0, fw + ih * i / rows, 0.02, g);
+  const grid = (cols, rows, y0, hh) => {   // muntins inside one glass area
+    for (let i = 1; i < cols; i++) box(0.05, hh, 0.08, MW, -iw / 2 + iw * i / cols, y0 + hh / 2, 0.02, g);
+    for (let i = 1; i < rows; i++) box(iw, 0.05, 0.08, MW, 0, y0 + hh * i / rows, 0.02, g);
+  };
+  if (opts.top || opts.bottom) {
+    // two sashes (single-hung look): a meeting rail across the middle, each half with its own grid
+    const rail = Math.max(0.09, fw), half = (ih - rail) / 2;
+    box(w, rail, 0.12, MW, 0, fw + half + rail / 2, 0.01, g);
+    const [tc, tr] = opts.top || [1, 1], [bc, br] = opts.bottom || [1, 1];
+    grid(bc, br, fw, half); grid(tc, tr, fw + half + rail, half);
+  } else grid(opts.cols ?? 2, opts.rows ?? 2, fw, ih);
   // interior casing (trim color)
-  box(w + 0.3, 0.15, 0.04, M.trim, 0, h + 0.07, -T / 2 - 0.02, g);
-  box(w + 0.3, 0.15, 0.2, M.trim, 0, -0.07, -T / 2 - 0.05, g);
+  box(w + 0.3, 0.15, 0.04, M.trim, 0, h + 0.075, -T / 2 - 0.02, g);
+  box(w + 0.3, 0.15, 0.04, M.trim, 0, -0.075, -T / 2 - 0.02, g);
+  for (const sx of [-1, 1]) box(0.15, h, 0.04, M.trim, sx * (w / 2 + 0.075), h / 2, -T / 2 - 0.02, g);
 }
 
 export const BUILTIN_KINDS = {
-  breaker: 'Breaker box (sub-panel)', switch: 'Light switch', door_single: 'Single door', door_glass: 'Glass/lite door', door_double: 'Double barn doors', door_french: 'French doors',
-  door_rollup: 'Roll-up door', window: 'Window', window_shutters: 'Window with shutters', window_transom: 'Transom window',
-  vent: 'Gable vent', flowerbox: 'Flower box', ext_light: 'Exterior light', shelf: 'Shelf', workbench: 'Workbench',
-  loft: 'Loft', light: 'Ceiling light', outlet: 'Outlet', ramp: 'Ramp', cupola: 'Cupola', box: 'Generic box', none: 'No model (line item only)',
+  breaker: 'Breaker box (sub-panel)', switch: 'Light switch', door_single: 'Single door', door_carriage: 'Carriage-house door (single, hinged left)', door_carriage_right: 'Carriage-house door (single, right half of the 72", hinged right)', door_panel: 'Standard door (single, right half of the 6\' double, hinged right)', door_panel_double: 'Panel double doors (no windows)', door_carriage_double: 'Carriage-house double doors', door_glass: 'Glass/lite door', door_double: 'Double barn doors', door_french: 'French doors',
+  door_rollup: 'Roll-up door', door_garage: 'Garage door (overhead, standard or carriage house)', window: 'Window', window_shutters: 'Window with shutters', window_transom: 'Transom window',
+  vent: 'Gable vent', flowerbox: 'Flower box', ext_light: 'Exterior light', shelf: 'Shelf', shelf_double: 'Double shelves (two levels)', workbench: 'Workbench',
+  loft: 'Loft', light: 'Ceiling light', outlet: 'Outlet', ramp: 'Ramp', cupola: 'Cupola',
+  door_coop: 'Coop door (siding-colour body, trim frame, black hinges)', nest_box: 'Chicken nest box (outside, hinged lid)', pop_door: 'Chicken door with ramp', roost: 'Chicken roost bars',
+  box: 'Generic box', none: 'No model (line item only)',
 };
 
+/** "3x2" → [3 cols, 2 rows]; "none" / blank → no muntins ([1,1]); undefined when not set. */
+export function parseGrid(v) {
+  if (v === undefined || v === null || v === '') return undefined;
+  const m = String(v).match(/^(\d+)\s*[x×]\s*(\d+)$/i);
+  return m ? [Math.max(1, Math.min(8, +m[1])), Math.max(1, Math.min(8, +m[2]))] : [1, 1];
+}
+const sashGrids = o => { const t = parseGrid(o?.grid_top), b = parseGrid(o?.grid_bottom); return t || b ? { top: t || [1, 1], bottom: b || [1, 1] } : {}; };
 function buildKind(kind, w, h, d, M, ctx = {}) {
   const g = new THREE.Group();
+  // "Door trim in the trim color" (admin, per door option): stiles, rails, braces and astragal take the building's
+  // trim color; the door body and panels keep the door color
+  if (kind.startsWith('door')) M = { ...M, doorFrame: Number(ctx.opt?.trim_frame) ? M.trim : M.door };
   const zOut = T / 2;
   switch (kind) {
     case 'door_single': {
@@ -347,46 +476,142 @@ function buildKind(kind, w, h, d, M, ctx = {}) {
       handle(g, -0.18, 3.1, zOut - 0.02, M); handle(g, 0.18, 3.1, zOut - 0.02, M);
       break;
     }
+    case 'door_carriage': { // 36" single carriage-house door: hinges on the left, knob on the right
+      casing(g, w, h, M, zOut);
+      carriageLeaf(g, w - 0.04, h - 0.02, M, 0, zOut - 0.06, -1);
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), M.metal); k.position.set(w / 2 - 0.42, h * 0.47, zOut + 0.08); g.add(k);
+      box(0.12, 0.22, 0.03, M.metal, w / 2 - 0.42, h * 0.47, zOut + 0.02, g);
+      break;
+    }
+    case 'door_carriage_double': { // 72" carriage-house double doors: hinges on the outer edges, knob + top latch at the centre
+      casing(g, w, h, M, zOut);
+      const lw = w / 2 - 0.025;
+      carriageLeaf(g, lw, h - 0.02, M, -w / 4, zOut - 0.06, -1);
+      carriageLeaf(g, lw, h - 0.02, M, w / 4, zOut - 0.06, 1);
+      box(0.07, h - 0.06, 0.03, M.doorFrame, -0.035, h / 2, zOut + 0.02, g);          // astragal on the left (inactive) door over the meeting edge
+      // knob on the RIGHT door, on its stile next to the meeting edge
+      const kx = 0.2;
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), M.metal); k.position.set(kx, h * 0.47, zOut + 0.1); g.add(k);
+      box(0.12, 0.22, 0.03, M.metal, kx, h * 0.47, zOut + 0.04, g);
+      break;
+    }
+    case 'door_panel_double': { // 6' double doors: carriage-house look without the windows; knob on the right door
+      casing(g, w, h, M, zOut);
+      const lw = w / 2 - 0.025;
+      carriageLeaf(g, lw, h - 0.02, M, -w / 4, zOut - 0.06, -1, { window: false });
+      carriageLeaf(g, lw, h - 0.02, M, w / 4, zOut - 0.06, 1, { window: false });
+      box(0.07, h - 0.06, 0.03, M.doorFrame, -0.035, h / 2, zOut + 0.02, g);
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), M.metal); k.position.set(0.2, h * 0.47, zOut + 0.1); g.add(k);
+      box(0.12, 0.22, 0.03, M.metal, 0.2, h * 0.47, zOut + 0.04, g);
+      break;
+    }
+    case 'door_panel':            // 36" standard door = the RIGHT half of the 6' double doors
+    case 'door_carriage_right': { // 36" carriage-house door = the RIGHT half of the 72" carriage doors
+      // hinges on the right edge, knob on the left stile exactly where it sits on the double door's right leaf
+      casing(g, w, h, M, zOut);
+      carriageLeaf(g, w - 0.04, h - 0.02, M, 0, zOut - 0.06, 1, { window: kind === 'door_carriage_right' });
+      const kx = -w / 2 + 0.2;
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), M.metal); k.position.set(kx, h * 0.47, zOut + 0.1); g.add(k);
+      box(0.12, 0.22, 0.03, M.metal, kx, h * 0.47, zOut + 0.04, g);
+      break;
+    }
     case 'door_double': {
       // Barn-style doors: slab + trim frame + X brace on each leaf
       const lw = w / 2 - 0.03, zf = zOut - 0.06;
       for (const sx of [-1, 1]) {
         const x = sx * (w / 4);
         box(lw, h - 0.04, 0.1, M.door, x, h / 2, zf, g);
-        const b = 0.32, z2 = zf + 0.07;
-        box(lw, b, 0.05, M.trim, x, h - b / 2 - 0.02, z2, g);
-        box(lw, b, 0.05, M.trim, x, b / 2, z2, g);
-        box(lw, b * 0.8, 0.05, M.trim, x, h / 2, z2, g);
-        box(b, h - 0.04, 0.05, M.trim, x - lw / 2 + b / 2, h / 2, z2, g);
-        box(b, h - 0.04, 0.05, M.trim, x + lw / 2 - b / 2, h / 2, z2, g);
+        // frame boards stand clearly proud of the X-braces, and the two braces are offset from each other:
+        // faces closer than ~1/8" flicker against each other as the camera moves
+        const b = 0.32, z2 = zf + 0.07, FB = M.trim;
+        box(lw, b, 0.07, FB, x, h - b / 2 - 0.02, z2 + 0.01, g);
+        box(lw, b, 0.07, FB, x, b / 2, z2 + 0.01, g);
+        box(lw, b * 0.8, 0.07, FB, x, h / 2, z2 + 0.01, g);
+        box(b, h - 0.04, 0.07, FB, x - lw / 2 + b / 2, h / 2, z2 + 0.01, g);
+        box(b, h - 0.04, 0.07, FB, x + lw / 2 - b / 2, h / 2, z2 + 0.01, g);
         for (const [y0, y1] of [[b, h / 2 - b * 0.4], [h / 2 + b * 0.4, h - b]]) {
           const iw = lw - 2 * b, ih = y1 - y0;
           const len = Math.hypot(iw, ih), ang = Math.atan2(ih, iw);
-          const m1 = box(len, b * 0.75, 0.04, M.trim, x, (y0 + y1) / 2, z2, g); m1.rotation.z = ang;
-          const m2 = box(len, b * 0.75, 0.04, M.trim, x, (y0 + y1) / 2, z2 + 0.005, g); m2.rotation.z = -ang;
+          const m1 = box(len, b * 0.75, 0.03, M.trim, x, (y0 + y1) / 2, z2 - 0.01, g); m1.rotation.z = ang;
+          const m2 = box(len, b * 0.75, 0.03, M.trim, x, (y0 + y1) / 2, z2 + 0.02, g); m2.rotation.z = -ang;
         }
       }
       // hinges + handle
-      for (const sx of [-1, 1]) for (const y of [h * 0.2, h * 0.8]) box(0.5, 0.08, 0.03, M.metal, sx * (w / 2 - 0.3), y, zOut + 0.04, g);
-      box(0.06, 0.7, 0.05, M.metal, -0.12, h / 2, zOut + 0.06, g); box(0.06, 0.7, 0.05, M.metal, 0.12, h / 2, zOut + 0.06, g);
+      for (const sx of [-1, 1]) for (const y of [h * 0.2, h * 0.8]) box(0.5, 0.08, 0.03, M.metal, sx * (w / 2 - 0.3), y, zOut + 0.072, g);   // on the frame boards' face
+      box(0.06, 0.7, 0.05, M.metal, -0.12, h / 2, zOut + 0.085, g); box(0.06, 0.7, 0.05, M.metal, 0.12, h / 2, zOut + 0.085, g);
       casing(g, w, h, M, zOut);
+      break;
+    }
+    case 'door_garage': {
+      // Overhead sectional garage door. Standard: raised short panels (4 per section on a 9' door). Carriage house:
+      // grooved panels, black strap hinges and centre handles. Optional row of windows across the top section.
+      const o = ctx.opt || {}, carriage = o.garage_panel === 'carriage', wins = !!Number(o.garage_windows);
+      casing(g, w, h, M, zOut);
+      const zf = zOut - 0.09, fz = zf + 0.061;
+      const shade = M.garageShade || (M.garageShade = new THREE.MeshStandardMaterial({ color: M.door.color.clone().multiplyScalar(0.8), roughness: 0.6 }));
+      const n = Math.max(3, Math.round(h / (carriage ? 2.25 : 1.75))), sh = h / n;
+      const ins = !!Number(o.insulated);
+      box(w - 0.02, h - 0.02, 0.12, M.door, 0, h / 2, zf, g);
+      if (ins) box(w - 0.02, h - 0.02, 0.1, M.door, 0, h / 2, zf - 0.1, g);                           // foam-core back
+      for (let i = 1; i < n; i++) box(w - 0.02, 0.022, 0.01, shade, 0, i * sh, fz, g);               // section joints
+      const cols = Math.max(2, Math.round(w / 2.25)), mx = 0.3, gap = 0.24;
+      const pw = (w - 2 * mx - (cols - 1) * gap) / cols, ph = sh - (carriage ? 0.42 : 0.5);
+      const px = c => -w / 2 + mx + pw / 2 + c * (pw + gap);
+      for (let i = 0; i < n; i++) {
+        const yc = (i + 0.5) * sh;
+        if (wins && i === n - 1) {
+          // windows: one across each pair of panels, framed, with a 6 x 2 grid
+          for (let c = 0; c + 1 < cols; c += 2) {
+            const xc = (px(c) + px(c + 1)) / 2, ww = pw * 2 + gap, wh = ph * 0.92;
+            box(ww, wh, 0.02, M.glass, xc, yc, fz + 0.005, g);
+            for (const sy of [-1, 1]) box(ww + 0.08, 0.06, 0.03, M.door, xc, yc + sy * (wh / 2 + 0.02), fz + 0.02, g);
+            for (const sx of [-1, 1]) box(0.06, wh + 0.1, 0.03, M.door, xc + sx * (ww / 2 + 0.02), yc, fz + 0.02, g);
+            for (let k = 1; k < 6; k++) box(0.025, wh, 0.02, M.door, xc - ww / 2 + ww * k / 6, yc, fz + 0.02, g);
+            box(ww, 0.025, 0.02, M.door, xc, yc, fz + 0.02, g);
+          }
+          continue;
+        }
+        for (let c = 0; c < cols; c++) {
+          const xc = px(c);
+          if (carriage) {
+            // recessed outline with vertical grooves
+            for (const sy of [-1, 1]) box(pw, 0.025, 0.008, shade, xc, yc + sy * ph / 2, fz + 0.004, g);
+            for (const sx of [-1, 1]) box(0.025, ph, 0.008, shade, xc + sx * pw / 2, yc, fz + 0.004, g);
+            for (let k = 1; k < 5; k++) box(0.02, ph - 0.12, 0.006, shade, xc - pw / 2 + pw * k / 5, yc, fz + 0.004, g);
+          } else {
+            // raised panel: the face sits proud, with a shadowed bevel along the bottom and right
+            box(pw, ph, 0.03, M.door, xc, yc, fz + 0.015, g);
+            box(pw, 0.035, 0.032, shade, xc, yc - ph / 2 + 0.0175, fz + 0.016, g);
+            box(0.035, ph, 0.032, shade, xc + pw / 2 - 0.0175, yc, fz + 0.016, g);
+          }
+        }
+      }
+      if (carriage) {
+        const len = Math.min(1.25, w * 0.14), rows = [[sh * 0.5, 0.3], [sh * (n - (wins ? 1.5 : 0.5)), 0.3]];
+        tHinges(g, M, -w / 2 + 0.02, fz + 0.02, 1, len, rows);
+        tHinges(g, M, w / 2 - 0.02, fz + 0.02, -1, len, rows);
+        const hy = sh * Math.floor(n / 2) + sh * 0.5 * (n % 2 ? 1 : 0.15);
+        for (const sx of [-1, 1]) { box(0.05, 0.62, 0.04, M.metal, sx * 0.16, hy, fz + 0.05, g); for (const ey of [-0.33, 0.33]) box(0.11, 0.07, 0.03, M.metal, sx * 0.16, hy + ey, fz + 0.035, g); }
+      }
+      box(w - 0.02, 0.045, 0.14, M.dark, 0, 0.022, zf, g);                                            // bottom seal
+      box(w + 0.3, 0.025, 0.45, M.steel, 0, 0.0125, zOut + 0.2, g);                                    // aluminium diamond-plate threshold
       break;
     }
     case 'door_rollup': {
       casing(g, w, h, M, zOut);
       const n = Math.round(h / 0.33);
-      for (let i = 0; i < n; i++) {
-        const y = (i + 0.5) * (h / n);
-        box(w - 0.04, h / n - 0.03, 0.06, M.door, 0, y, zOut - 0.1, g);
-        box(w - 0.04, 0.03, 0.03, M.dark, 0, i * (h / n), zOut - 0.12, g);
-      }
+      // slats painted as a texture (one groove per slat): modelled hairline gaps shimmer and crawl as the camera moves,
+      // a texture is smoothed (mipmapped) as it gets smaller on screen
+      const tex = rollupTex().clone(); tex.repeat.set(1, n); tex.needsUpdate = true;
+      const slats = new THREE.MeshStandardMaterial({ color: M.door.color, map: tex, roughness: M.door.roughness });
+      box(w - 0.04, h - 0.02, 0.06, slats, 0, h / 2, zOut - 0.1, g);
       box(0.6, 0.12, 0.08, M.metal, 0, 0.5, zOut - 0.04, g);
       break;
     }
-    case 'window': windowUnit(g, w, h, M, { cols: w >= 3 ? 3 : 2, rows: 2 }); break;
+    case 'window': windowUnit(g, w, h, M, { cols: w >= 3 ? 3 : 2, rows: 2, ...sashGrids(ctx.opt) }); break;
     case 'window_transom': windowUnit(g, w, h, M, { cols: Math.max(2, Math.round(w / 1.2)), rows: 1 }); break;
     case 'window_shutters': {
-      windowUnit(g, w, h, M, { cols: 2, rows: 2 });
+      windowUnit(g, w, h, M, { cols: 2, rows: 2, ...sashGrids(ctx.opt) });
       for (const sx of [-1, 1]) {
         const sw = w * 0.5, x = sx * (w / 2 + (M.cw ?? 0.33) + sw / 2 + 0.02);
         box(sw, h + 0.2, 0.08, M.door, x, h / 2, zOut + 0.05, g);
@@ -422,6 +647,27 @@ function buildKind(kind, w, h, d, M, ctx = {}) {
     case 'shelf': {
       box(w, 0.08, d, M.wood, 0, 0, d / 2, g);
       for (const x of [-w / 2 + 0.4, 0, w / 2 - 0.4]) { if (w < 3 && x === 0) continue; box(0.08, 0.8, 0.08, M.metal, x, -0.4, 0.06, g); const br = box(0.06, 0.06, d * 0.95, M.metal, x, -0.04, d / 2, g); }
+      break;
+    }
+    case 'shelf_double': {
+      // Built-in double shelves like a shop builds them: stands on the floor, 2x4 front legs (ends + every ~4'),
+      // 2x4 front rails and wall ledgers under each level, end/middle cleats front-to-back, 3/4" OSB tops.
+      // h = height of the top surface; the lower shelf sits at ~15".
+      const L = M.lumber || (M.lumber = new THREE.MeshStandardMaterial({ color: 0xffffff, map: lumberTex(), roughness: 0.75 }));
+      const O = M.osbTop || (M.osbTop = new THREE.MeshStandardMaterial({ color: 0xffffff, map: osbTex(), roughness: 0.9 }));
+      const t = 1.5 / 12, wd = 3.5 / 12, ply = 0.75 / 12;          // 2x4 = 1.5" x 3.5", OSB 3/4"
+      const top = h, low = Math.min(h - 1.2, Math.max(0.9, h * 0.42));
+      const spans = Math.max(1, Math.ceil((w - 0.3) / 4)), legX = [];
+      for (let i = 0; i <= spans; i++) legX.push(-w / 2 + wd / 2 + (w - wd) * i / spans);
+      const zf = d - t / 2;                                           // front legs, wide face to the front
+      for (const x of legX) box(wd, top - ply - wd, t, L, x, (top - ply - wd) / 2, zf, g);
+      for (const y of [low, top]) {
+        const ry = y - ply - wd / 2;
+        box(w, ply, d, O, 0, y - ply / 2, d / 2, g);                                  // OSB shelf
+        box(w, wd, t, L, 0, ry, y === top ? zf : zf - t, g);                         // front rail (top one caps the legs)
+        box(w, wd, t, L, 0, ry, t / 2, g);                                           // ledger on the wall studs
+        for (const x of legX) box(t, wd, d - 2 * t, L, x, ry, d / 2, g);              // cleat front-to-back at each leg
+      }
       break;
     }
     case 'workbench': {
@@ -481,6 +727,108 @@ function buildKind(kind, w, h, d, M, ctx = {}) {
       const vane = box(0.7, 0.18, 0.02, M.metal, 0.15, bh + h * 0.42 + 0.75, 0, g);
       break;
     }
+    // ---- Chicken coop parts --------------------------------------------------------------------------------
+    case 'door_coop': { // walk-in coop door: siding-coloured boards, trim-coloured frame, black T-hinges on the right
+      casing(g, w, h, M, zOut);
+      const lw = w - 0.04, lh = h - 0.02, zf = zOut - 0.06, b = 0.3, z2 = zf + 0.075, mid = lh * 0.47;
+      box(lw, lh, 0.1, sidingPlain(M), 0, lh / 2, zf, g);
+      const groove = M.coopGroove || (M.coopGroove = new THREE.MeshStandardMaterial({ color: M.siding.color.clone().multiplyScalar(0.7), roughness: 0.9 }));
+      for (let k = 1; k * 0.667 < lw - 0.1; k++) box(0.02, lh, 0.004, groove, -lw / 2 + k * 0.667, lh / 2, zf + 0.052, g);
+      for (const sx of [-1, 1]) box(b, lh, 0.05, M.door, sx * (lw / 2 - b / 2), lh / 2, z2, g);              // stiles
+      for (const y of [lh - b / 2, mid, b / 2]) box(lw - 2 * b, b, 0.05, M.door, 0, y, z2, g);           // top, middle, bottom rails
+      tHinges(g, M, lw / 2, z2 + 0.031, -1, Math.min(0.6, lw * 0.28), [[lh - b / 2, 0.26], [mid, 0.26], [b / 2, 0.26]]);
+      box(0.05, 0.42, 0.04, M.metal, -lw / 2 + 0.17, mid, z2 + 0.05, g);                                  // pull handle
+      box(0.16, 0.06, 0.03, M.metal, -lw / 2 + 0.17, mid - 0.32, z2 + 0.04, g);                           // barrel bolt
+      break;
+    }
+    case 'nest_box': {
+      // Outside nest box hung on the wall under the windows (as built on Trimline coops): box with a grooved front,
+      // sloped lid in sections (trim edges, battens between sections, black hinges on a trim hinge board), end boards
+      // running down past the box. Through the wall hole, the inside shows the nest compartments behind a 2x4 lip.
+      // w = length along the wall, h = height of the hole into the coop, d = how far the box sticks out.
+      const D = Math.max(0.8, d), zf = zOut + D, pT = 0.06, bot = -0.1;
+      const backTop = h + 0.15, frontTop = Math.max(h * 0.6, backTop - D * 0.38);
+      const SP = sidingPlain(M), osb = M.osbTop || (M.osbTop = new THREE.MeshStandardMaterial({ color: 0xffffff, map: osbTex(), roughness: 0.9 }));
+      const lum = M.lumber || (M.lumber = new THREE.MeshStandardMaterial({ color: 0xffffff, map: lumberTex(), roughness: 0.75 }));
+      box(w - 2 * pT, 0.1, D - pT, SP, 0, -0.05, zOut + (D - pT) / 2, g);                        // floor (top = bottom of the hole), fitted inside the front and end boards (flush faces flickered)
+      box(w - 0.12, 0.012, D - 0.08, osb, 0, 0.007, zOut + D / 2, g);
+      box(w, frontTop - bot, pT, sidingFor(M, w, frontTop - bot), 0, (frontTop + bot) / 2, zf - pT / 2, g);   // front
+      box(w - 0.12, frontTop - 0.02, 0.012, osb, 0, frontTop / 2, zf - pT - 0.007, g);
+      const end = new THREE.Shape([new THREE.Vector2(zOut, bot), new THREE.Vector2(zf, bot), new THREE.Vector2(zf, frontTop), new THREE.Vector2(zOut, backTop)]);
+      const endGeo = new THREE.ExtrudeGeometry(end, { depth: pT, bevelEnabled: false });
+      for (const sx of [-1, 1]) { const m = new THREE.Mesh(endGeo, SP); m.rotation.y = -Math.PI / 2; m.position.x = sx < 0 ? -w / 2 + pT : w / 2; m.castShadow = m.receiveShadow = true; g.add(m); }
+      // white corner boards: wrap the front corners and run a little below the box (optional per nest box)
+      if (!Number(ctx.opt?.no_corner_trim)) {   // set per option in the admin
+        const eb = 0.29, ey0 = bot - 0.22, eh = frontTop - ey0;
+        for (const sx of [-1, 1]) {
+          box(eb, eh, 0.06, M.trim, sx * (w / 2 - eb / 2 + 0.03), ey0 + eh / 2, zf + 0.03, g);
+          box(0.06, eh, eb, M.trim, sx * (w / 2 + 0.03), ey0 + eh / 2, zf - eb / 2 + 0.06, g);
+        }
+      }
+      // a siding-coloured board across the top of the front, with a shadow line under it
+      box(w, 0.4, 0.05, SP, 0, frontTop - 0.2, zf + 0.025, g);
+      box(w - 0.02, 0.012, 0.03, M.coopGroove || SP, 0, frontTop - 0.405, zf + 0.012, g);
+      // hinge board on the wall above the lid
+      const hbH = 0.28; box(w + 0.6, hbH, 0.06, M.trim, 0, backTop + hbH / 2, zOut + 0.03, g);
+      // lid: sloped from the hinge board out past the front
+      const run = D + 0.12, drop = (backTop - frontTop) * run / D, len = Math.hypot(run, drop), ang = Math.atan2(drop, run);
+      const lid = new THREE.Group(); lid.position.set(0, backTop + 0.04, zOut + 0.02); lid.rotation.x = ang; g.add(lid);
+      // lid as built: siding colour all over, white caps on both ends running front to back, and a short white
+      // batten between lid sections (from the hinge board, stopping short of the front); a black hinge on each
+      box(w + 0.12, 0.06, len, SP, 0, 0, len / 2, lid);
+      const cap = 0.42, n = Math.max(1, Math.round(w / 2.6)), secW = w / n, hx = [];
+      for (const sx of [-1, 1]) { box(cap, 0.06, len + 0.04, M.trim, sx * (w / 2 + 0.06 - cap / 2), 0.06, len / 2 + 0.02, lid); hx.push(sx * (w / 2 + 0.06 - cap / 2)); }
+      const bl = len * 0.68;
+      for (let k = 1; k < n; k++) { const x = -w / 2 + secW * k; box(0.36, 0.05, bl, M.trim, x, 0.055, bl / 2, lid); hx.push(x); }
+      for (const x of hx) {
+        box(0.13, 0.17, 0.025, M.metal, x, backTop + 0.11, zOut + 0.072, g);                             // plate on the hinge board
+        box(0.08, 0.02, 0.42, M.metal, x, 0.1, 0.23, lid);                                               // strap on the cap / batten
+      }
+      for (let k = 0; k < n; k++) box(0.05, 0.12, 0.03, M.steel, -w / 2 + secW * (k + 0.5) + secW * 0.25, frontTop - 0.1, zf + 0.04, g); // small hook latch
+      // inside: nest compartments (OSB dividers about every 12") and a 2x4 lip / header on the inside face
+      const nn = Math.max(1, Math.round((w - 2 * pT) / 1.0)), zi = -T / 2, zb = zf - pT;
+      // dividers follow the lid's slope (no corner poking through it)
+      const div = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(zi, 0.01), new THREE.Vector2(zb, 0.01), new THREE.Vector2(zb, frontTop - 0.08),
+        new THREE.Vector2(zOut, Math.min(h, backTop) - 0.08), new THREE.Vector2(zi, h - 0.05)]), { depth: 0.045, bevelEnabled: false });
+      for (let k = 1; k < nn; k++) { const m = new THREE.Mesh(div, osb); m.rotation.y = -Math.PI / 2; m.position.x = -w / 2 + pT + (w - 2 * pT) * k / nn + 0.0225; m.castShadow = m.receiveShadow = true; g.add(m); }
+      box(w + 0.3, 0.29, 0.125, lum, 0, 0.1, zi - 0.0625, g);
+      box(w + 0.3, 0.29, 0.125, lum, 0, h + 0.145, zi - 0.0625, g);
+      break;
+    }
+    case 'pop_door': { // small chicken door near the floor, trimmed like the windows, with a cleated ramp to the ground
+      casing(g, w, h, M, zOut);
+      box(w, 0.05, T + 0.04, M.wood, 0, 0.025, 0, g);                                                // threshold
+      const cw = M.cw ?? 0.33;
+      box(0.05, 0.05, 0.08, M.metal, -w / 2 - cw / 2, h * 0.55, zOut + 0.08, g);                     // hook & eye latch
+      box(0.18, 0.02, 0.02, M.metal, -w / 2 - cw / 2 + 0.06, h * 0.55, zOut + 0.12, g);
+      const drop = (ctx.floorY ?? FLOOR_Y) + (Number(ctx.elev) || 0), run = Math.max(1.4, d), len = Math.hypot(run, drop), ang = Math.atan2(drop, run);
+      const rg = new THREE.Group(); rg.position.set(0, 0.04, zOut + 0.02); rg.rotation.x = ang; g.add(rg);
+      const RM = sidingPlain(M);
+      box(w * 0.96, 0.06, len, RM, 0, -0.03, len / 2, rg);
+      for (let t = 0.32; t < len - 0.12; t += 0.4) box(w * 0.96, 0.05, 0.1, RM, 0, 0.025, t, rg);    // cleats
+      break;
+    }
+    case 'roost': {
+      // Roost bars like the shop builds them: 2x4s laid flat at two heights (the lower one further out, so birds
+      // don't sit right above each other), each on 2x4 arms with 45° braces back to a ledger on the wall studs.
+      // h = height of the top bar, d = how far the outer bar sits from the wall, w = length.
+      const lum = M.lumber || (M.lumber = new THREE.MeshStandardMaterial({ color: 0xffffff, map: lumberTex(), roughness: 0.75 }));
+      const t = 1.5 / 12, wd = 3.5 / 12;
+      const bars = h >= 3.4 ? [[h * 0.62, d], [h, Math.max(0.8, d * 0.55)]] : [[h, d]];
+      const spans = Math.max(1, Math.ceil((w - 0.3) / 3)), xs = [];
+      for (let i = 0; i <= spans; i++) xs.push(-w / 2 + t / 2 + (w - t) * i / spans);
+      for (const [y, z] of bars) {
+        box(w, t, wd, lum, 0, y - t / 2, z - wd / 2, g);                                   // the roost bar
+        const ya = y - t - wd / 2;                                                         // arms under the bar
+        box(w, wd, t, lum, 0, ya, t / 2, g);                                               // ledger on the wall
+        for (const x of xs) {
+          box(t, wd, z, lum, x, ya, z / 2, g);
+          const rise = Math.min(z * 0.9, ya - 0.2), bl = Math.hypot(z * 0.9, rise);       // 45° brace from the wall up to the arm
+          const br = box(t, wd * 0.8, bl, lum, x, ya - wd / 2 - rise / 2, z * 0.45, g); br.rotation.x = -Math.atan2(rise, z * 0.9);
+        }
+      }
+      break;
+    }
     case 'none': break;
     default: box(w, h, Math.max(d, 0.1), M.trim, 0, h / 2, d / 2, g);
   }
@@ -535,7 +883,7 @@ export class ShedScene {
       const bg = new THREE.CanvasTexture(c); bg.colorSpace = THREE.SRGBColorSpace; this.scene.background = bg;
       this.scene.fog = new THREE.Fog(0xe6eef1, 70, 160);
     }
-    this.camera = new THREE.PerspectiveCamera(compact ? 35 : 38, 1, 0.1, 500);
+    this.camera = new THREE.PerspectiveCamera(compact ? 35 : 38, 1, 0.25, 400); // tighter near/far = steadier depth sorting
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true; this.controls.dampingFactor = 0.08;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.04; this.controls.minDistance = 6; this.controls.maxDistance = 90;
@@ -579,7 +927,8 @@ export class ShedScene {
     }, true);
     el.addEventListener('pointermove', e => {
       if (this.drag) {
-        if (!this.drag.moved && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) return;
+        // a finger wobbles more than a mouse: a touch only becomes a drag after it really moves
+        if (!this.drag.moved && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < (e.pointerType === 'touch' ? 10 : 5)) return;
         if (!this.drag.moved) { this.drag.moved = true; this.select(this.drag.uid); this.onSelect(this.drag.uid, { dragging: true }); }
         const hit = this.dragTarget(e, this.drag.uid);
         if (hit) this.onDrag(this.drag.uid, hit);
@@ -592,16 +941,18 @@ export class ShedScene {
       const d = this.drag; this.drag = null; this.controls.enabled = true;
       if (d) { try { el.releasePointerCapture(d.pointerId); } catch { /* ignore */ } el.style.cursor = 'grab'; }
       if (d && d.moved) { this.onDragEnd(d.uid); return; }
-      if (e.type === 'pointercancel' || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+      if (e.type === 'pointercancel' || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > (e.pointerType === 'touch' ? 14 : 6)) return;
       const uid = this.pick(e); this.select(uid); this.onSelect(uid);
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
+    // double-click / double-tap an item: open its editor straight away
+    el.addEventListener('dblclick', e => { const uid = this.pick(e); if (uid) { this.select(uid); this.onSelect(uid, { edit: true }); } });
 
     this.resize = this.resize.bind(this);
     new ResizeObserver(this.resize).observe(container);
     this.resize();
-    const loop = () => { this.controls.update(); this.renderer.render(this.scene, this.camera); this.raf = requestAnimationFrame(loop); };
+    const loop = () => { this.controls.update(); this.updateDetails(); this.renderer.render(this.scene, this.camera); this.raf = requestAnimationFrame(loop); };
     loop();
   }
 
@@ -609,6 +960,33 @@ export class ShedScene {
     const w = this.container.clientWidth || 300, h = this.container.clientHeight || 300;
     this.renderer.setSize(w, h, false); this.renderer.domElement.style.width = '100%'; this.renderer.domElement.style.height = '100%';
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    this.applyInset();
+  }
+
+  /** Part of the view is covered by a panel (px from each edge): slide the picture so the shed sits in the open part.
+   *  Uses a view offset, so picking and dragging still line up with what's on screen. */
+  setInset(inset) { this.inset = { left: 0, right: 0, top: 0, bottom: 0, ...(inset || {}) }; this.applyInset(); }
+  applyInset() {
+    const i = this.inset || {}, w = this.container.clientWidth || 300, h = this.container.clientHeight || 300;
+    const sx = ((i.left || 0) - (i.right || 0)) / 2, sy = ((i.top || 0) - (i.bottom || 0)) / 2;
+    if (!sx && !sy) { if (this.camera.view?.enabled) this.camera.clearViewOffset(); return; }
+    this.camera.setViewOffset(w, h, -sx, -sy, w, h);
+  }
+
+  /** Where an item is on screen, in px relative to the 3D view (null when it isn't drawn / is behind the camera). */
+  screenRect(uid) {
+    const obj = uid && this.items.get(uid); if (!obj) return null;
+    this.root.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(obj); if (b.isEmpty()) return null;
+    const w = this.container.clientWidth, h = this.container.clientHeight, v = new THREE.Vector3();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, behind = 0;
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+      v.set(x, y, z).project(this.camera); if (v.z > 1) behind++;
+      const px = (v.x + 1) / 2 * w, py = (1 - v.y) / 2 * h;
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+    }
+    if (behind === 8) return null;
+    return { left: x0, top: y0, right: x1, bottom: y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
   }
 
   pick(e) {
@@ -617,8 +995,10 @@ export class ShedScene {
     this.camera.updateMatrixWorld(); this.root.updateMatrixWorld(true);
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hits = this.raycaster.intersectObjects(this.root.children, true);
+    // skip anything inside a hidden group (e.g. the roof while the interior view is on) - it must not block picks
+    const shown = obj => { for (let x = obj; x; x = x.parent) if (!x.visible) return false; return true; };
     for (const h of hits) {
-      if (!h.object.visible) continue;
+      if (!shown(h.object)) continue;
       let o = h.object;
       while (o) { if (o.userData.uid) return o.userData.uid; if (o.userData.solid) return null; o = o.parent; }
     }
@@ -633,14 +1013,15 @@ export class ShedScene {
     this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     this.camera.updateMatrixWorld(); this.root.updateMatrixWorld(true);
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const g = this.geo, y0 = FLOOR_Y;
+    const g = this.geo, y0 = g.floorY ?? FLOOR_Y;
     const planeHit = y => { const p = new THREE.Vector3(); return this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), p) ? p : null; };
     if (kind === 'ceiling' || kind === 'roof') {
       const p = planeHit(kind === 'ceiling' ? y0 + g.H - 0.45 : y0 + g.H + g.peak); if (!p) return null;
       return { wall: kind, offset: g.ridgeAlongZ ? p.z : p.x };
     }
     if (kind !== 'ground') {
-      const hits = this.raycaster.intersectObjects(this.wallMeshes || [], false);
+      const vis = obj => { for (let x = obj; x; x = x.parent) if (!x.visible) return false; return true; };
+      const hits = this.raycaster.intersectObjects(this.wallMeshes || [], false).filter(h => vis(h.object));
       if (hits.length) {
         const w = hits[0].object.userData.wall;
         const local = this.wallGroups[w].worldToLocal(hits[0].point.clone());
@@ -677,8 +1058,8 @@ export class ShedScene {
 
   frame(view = 'front34', animate = true) {
     const g = this.geo; if (!g) return;
-    const top = FLOOR_Y + g.H + g.peak;
-    const target = new THREE.Vector3(0, this.interior ? FLOOR_Y + 1.5 : top * 0.45, 0);
+    const fy = g.floorY ?? FLOOR_Y, top = fy + g.H + g.peak;
+    const target = new THREE.Vector3(0, this.interior ? fy + 1.5 : top * 0.45, 0);
     const R = Math.max(g.W, g.D, top) * 1.8 + 11;
     const dirs = {
       front34: [0.75, 0.45, 1], front: [0, 0.3, 1], back: [0, 0.3, -1], left: [-1, 0.3, 0], right: [1, 0.3, 0],
@@ -702,10 +1083,12 @@ export class ShedScene {
     const style = catalog.styles.find(s => s.id === config.style_id);
     const size = style?.sizes.find(s => s.id === config.size_id);
     if (!style || !size) return;
-    const colorById = Object.fromEntries(catalog.colors.map(c => [c.id, /match\s*trim/i.test(c.name) ? null : c.hex]));
+    // "Match Trim" / "Match Siding" door and window colors follow the building's trim / siding color
+    const colorById = Object.fromEntries(catalog.colors.map(c => [c.id, /match\s*(trim|siding)/i.test(c.name) ? null : c.hex]));
+    const follows = k => (/match\s*siding/i.test(catalog.colors.find(c => c.id === config.colors?.[k])?.name || '') ? 'siding' : 'trim');
     const colors = {}; for (const k of ['siding', 'trim', 'roof', 'door', 'window']) colors[k] = colorById[config.colors?.[k]];
-    if (!colors.door) colors.door = colors.trim;
-    if (!colors.window) colors.window = colors.trim;
+    if (!colors.door) colors.door = colors[follows('door')];
+    if (!colors.window) colors.window = colors[follows('window')];
     const optById = Object.fromEntries(catalog.options.map(o => [o.id, o]));
     const firstBuild = !this.geo;
     const prevDims = this.geo && [this.geo.W, this.geo.D, this.geo.H, this.geo.peak].join();
@@ -722,7 +1105,7 @@ export class ShedScene {
     const M = this.M = makeMaterials({ ...style, roof_material: config.roof_material || style.roof_material }, colors);
     if ((config.roof_material || style.roof_material) === 'metal') {
       // painted steel: ridge cap & trims match the panels, all with soft reflections
-      M.roofPlain.roughness = 0.42; M.roofPlain.metalness = 0.45; M.roofPlain.color.copy(M.agPanel.color);
+      M.roofPlain.roughness = 0.65; M.roofPlain.metalness = 0.35; M.roofPlain.color.copy(M.agPanel.color);
       // light colors (Galvalume, Polar White) read as bare/bright steel: more metal, slightly darker base so they don't wash out
       const hsl = {}; M.agPanel.color.getHSL(hsl);
       const bare = hsl.l > 0.55 && hsl.s < 0.12;
@@ -734,17 +1117,19 @@ export class ShedScene {
     if (M.steel) M.steel.envMap = this.envTex;
     M.cw = (style.casing_trim === null || style.casing_trim === undefined || style.casing_trim === '' ? 4 : Number(style.casing_trim)) / 12;
     const { W, D, H } = geo;
-    const y0 = FLOOR_Y;
-    const shed = new THREE.Group(); this.root.add(shed);
+    const y0 = geo.floorY ?? FLOOR_Y;
+    const shed = new THREE.Group(); this.root.add(shed); this._details = null;   // re-collect tiny details after a rebuild
 
     // --- Gravel pad, skids, floor
     if (this.ground) {
       const pad = new THREE.Mesh(new THREE.PlaneGeometry(W + 4, D + 4), new THREE.MeshStandardMaterial({ map: tiled(gravelTex(), W + 4, D + 4), roughness: 1 }));
       pad.rotation.x = -Math.PI / 2; pad.position.y = 0.02; pad.receiveShadow = true; pad.userData.solid = true; shed.add(pad);
     }
-    const skids = Math.max(2, Math.round(W / 4) + 1);
-    for (let i = 0; i < skids; i++) box(0.33, 0.35, D, M.wood, -W / 2 + 0.3 + (W - 0.6) * i / (skids - 1), 0.2, 0, shed).userData.solid = true;
-    box(W, 0.4, D, M.trim, 0, y0 - 0.2, 0, shed).userData.solid = true;
+    // skids: ends and outer faces kept just inside the siding (faces in the same plane flicker as the camera moves)
+    const sk = geo.skids, skX = W / 2 - sk.w / 2 - 0.03;
+    for (const x of sk.xs) box(sk.w, sk.h, D - 0.06, M.wood, Math.max(-skX, Math.min(skX, x)), 0.025 + sk.h / 2, 0, shed).userData.solid = true;   // skids (count / spacing / lumber from the style or size)
+// floor frame: hidden inside the walls - the siding runs down over it to the skids, as on a real shed
+    box(W - 0.1, FRAME_H, D - 0.1, M.trim, 0, y0 - FRAME_H / 2, 0, shed).userData.solid = true;
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * T, D - 2 * T), new THREE.MeshStandardMaterial({ map: tiled(plyTex(), W, D), roughness: 0.85 }));
     fl.rotation.x = -Math.PI / 2; fl.position.y = y0 + 0.005; fl.receiveShadow = true; fl.userData.solid = true; shed.add(fl);
 
@@ -760,14 +1145,14 @@ export class ShedScene {
       const L = geo.wallLen(wall);
       // Outline starts slightly below the floor line so door holes (which start at 0) never touch it.
       const shape = new THREE.Shape();
-      shape.moveTo(-L / 2, -0.05); shape.lineTo(L / 2, -0.05);
+      shape.moveTo(-L / 2, -FRAME_H); shape.lineTo(L / 2, -FRAME_H);   // siding covers the floor frame down to the skids
       if (geo.isGable(wall)) {
         const pts = geo.profileUs(wall).sort((a, b) => b[0] - a[0]); // right → left
         for (const [u, h] of pts) shape.lineTo(Math.max(-L / 2, Math.min(L / 2, u)), h);
       } else {
         shape.lineTo(L / 2, geo.topAt(wall, L / 2)); shape.lineTo(-L / 2, geo.topAt(wall, -L / 2));
       }
-      shape.lineTo(-L / 2, -0.05);
+      shape.lineTo(-L / 2, -FRAME_H);
       for (const { it, o } of placed) {
         if (it.wall !== wall || o.placement !== 'opening') continue;
         const p = resolvePlacement(geo, o, it);
@@ -802,13 +1187,13 @@ export class ShedScene {
     // --- Corner boards
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const h = geo.H + geo.prof(geo.ridgeAlongZ ? sx * geo.s : sz * geo.s);
-      box(cornerW, h, cornerW, M.trim, sx * (W / 2 + 0.06 - cornerW / 2), y0 + h / 2, sz * (D / 2 + 0.06 - cornerW / 2), shed).userData.solid = true;
+      box(cornerW, h + FRAME_H, cornerW, M.trim, sx * (W / 2 + 0.06 - cornerW / 2), y0 + (h - FRAME_H) / 2, sz * (D / 2 + 0.06 - cornerW / 2), shed).userData.solid = true;
     }
 
     // --- Roof
     const roofG = new THREE.Group(); roofG.position.y = y0 + H; shed.add(roofG); this.roofGroup = roofG;
     if (!geo.ridgeAlongZ) roofG.rotation.y = -Math.PI / 2;
-    const ov = geo.eaveOv, th = 0.22;
+    const ov = geo.eaveOv, ov2 = geo.eaveOv2 ?? geo.eaveOv, th = 0.22;
     const ridgeLen = geo.L + 2 * geo.gableOv, RL = ridgeLen / 2;
     const metalRoof = M.roofTex.userData.tileFt === 3;
     const rt = 0.07;                                   // rake / fascia board thickness
@@ -818,7 +1203,7 @@ export class ShedScene {
     const nSeg = prof.length - 1;
     const dirOf = (a, b) => { const du = b[0] - a[0], dh = b[1] - a[1], l = Math.hypot(du, dh); return [du / l, dh / l]; };
     { const [ux, uy] = dirOf(prof[0], prof[1]), k = ov / Math.max(ux, 0.3); prof[0] = [prof[0][0] - ux * k, prof[0][1] - uy * k]; }
-    { const [ux, uy] = dirOf(prof[nSeg - 1], prof[nSeg]), k = ov / Math.max(ux, 0.3); prof[nSeg] = [prof[nSeg][0] + ux * k, prof[nSeg][1] + uy * k]; }
+    { const [ux, uy] = dirOf(prof[nSeg - 1], prof[nSeg]), k = ov2 / Math.max(ux, 0.3); prof[nSeg] = [prof[nSeg][0] + ux * k, prof[nSeg][1] + uy * k]; }
     const normal = i => { const [ux, uy] = dirOf(prof[i], prof[i + 1]); return [-uy, ux]; };
     // The profile offset outward by d, mitred where two slopes meet
     const offLine = d => prof.map((p, i) => {
@@ -858,7 +1243,8 @@ export class ShedScene {
       const u = [(Bp[0] - A[0]) / len, (Bp[1] - A[1]) / len], n = normal(segIdx);
       const geo = new THREE.ExtrudeGeometry(agShape, { depth: len, bevelEnabled: false, curveSegments: 1 });
       const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(n[0], n[1], 0), new THREE.Vector3(u[0], u[1], 0));
-      m.setPosition(A[0], A[1], 0); geo.applyMatrix4(m); geo.computeVertexNormals();
+      const LIFT = 0.012;   // panels sit 1/8" off the deck: flush, their undersides fought the deck for pixels
+      m.setPosition(A[0] + n[0] * LIFT, A[1] + n[1] * LIFT, 0); geo.applyMatrix4(m); geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, M.agPanel); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.solid = true; roofG.add(mesh);
       // screws: beside each major rib, rows every 2 ft down the slope
       const rows = []; for (let d = 0.6; d < len - 0.3; d += 2) rows.push(d); rows.push(len - 0.25);
@@ -867,10 +1253,10 @@ export class ShedScene {
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(n[0], n[1], 0));
       const mm = new THREE.Matrix4(); let k = 0;
       for (const d of rows) for (const z of ribs) {
-        mm.compose(new THREE.Vector3(A[0] + u[0] * d + n[0] * 0.012, A[1] + u[1] * d + n[1] * 0.012, -z), q, new THREE.Vector3(1, 1, 1));
+        mm.compose(new THREE.Vector3(A[0] + u[0] * d + n[0] * (0.012 + LIFT), A[1] + u[1] * d + n[1] * (0.012 + LIFT), -z), q, new THREE.Vector3(1, 1, 1));
         inst.setMatrixAt(k++, mm);
       }
-      inst.userData.solid = true; roofG.add(inst);
+      inst.userData.solid = true; inst.userData.detail = 0.056; roofG.add(inst);   // tiny: hidden when it would be under ~3 px (it sparkles)
     };
     for (let i = 0; i < nSeg; i++) {
       const B0 = prof[i], B1 = prof[i + 1];
@@ -883,7 +1269,9 @@ export class ShedScene {
       // solid slab (trim colour on edges/underside) – top sunk a hair below the textured skin
       const n = normal(i), e = 0.006;
       const shape = new THREE.Shape([V2(B0), V2(B1), V2([T1[0] - n[0] * e, T1[1] - n[1] * e]), V2([T0[0] - n[0] * e, T0[1] - n[1] * e])]);
-      const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: ridgeLen, bevelEnabled: false }), M.trim);
+      // the deck is drawn pushed back in depth (polygon offset) so the roofing laid on it never fights it for pixels
+      if (!M.roofDeck) { M.roofDeck = M.trim.clone(); M.roofDeck.polygonOffset = true; M.roofDeck.polygonOffsetFactor = 2; M.roofDeck.polygonOffsetUnits = 4; }
+      const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: ridgeLen, bevelEnabled: false }), M.roofDeck);
       slab.position.z = -RL; slab.castShadow = slab.receiveShadow = true; slab.userData.solid = true; roofG.add(slab);
       if (lapAt[i] !== undefined) {
         // metal: the upper panels lift over the transition trim and run a couple of inches past the bend.
@@ -916,7 +1304,9 @@ export class ShedScene {
       for (let k = 0; k < cnt; k++) {
         // each cap shingle stays within the roof length (none sticks out past the rake)
         const z0 = -RL + exp * k, z1 = Math.min(RL - 0.005, z0 + exp + 0.03), lenZ = z1 - z0; if (lenZ <= 0.01) continue;
-        const b = box(len, ct, lenZ, k % 2 ? M.roofPlain : dark, P[0] + ux * len / 2 + n[0] * ct / 2, P[1] + uy * len / 2 + n[1] * ct / 2, (z0 + z1) / 2, roofG);
+        // every other cap shingle laps over its neighbours (a touch thicker): with level tops the overlaps flickered
+        const t = ct + (k % 2 ? 0.014 : 0);
+        const b = box(len, t, lenZ, k % 2 ? M.roofPlain : dark, P[0] + ux * len / 2 + n[0] * t / 2, P[1] + uy * len / 2 + n[1] * t / 2, (z0 + z1) / 2, roofG);
         b.rotation.z = Math.atan2(uy, ux); b.userData.solid = true;
       }
     };
@@ -1063,7 +1453,16 @@ export class ShedScene {
         default: continue;
       }
       const opening = o.placement === 'opening';
-      const model = buildKind(o.kind || 'box', kindW, kindH, kindD, M, { floorY: y0 });
+      // a door with its own color (always one color, or picked for this door) gets its own door material
+      let MI = M;
+      const dcid = doorColorId(catalog, o, it, config.colors?.door);
+      if (dcid) {
+        const dc = catalog.colors.find(c => c.id === dcid);
+        const hex = /match\s*siding/i.test(dc?.name || '') ? colors.siding : /match\s*trim/i.test(dc?.name || '') ? colors.trim : dc?.hex;
+        if (hex) { M.doorBy ||= {}; MI = { ...M, door: M.doorBy[hex] ||= new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.6 }), doorGroove: null, garageShade: null }; }
+      }
+      const model = buildKind(o.kind || 'box', kindW, kindH, kindD, MI, { floorY: y0, opt: o, elev: p.elev, item: it });
+      if (Number(o.slanted_corners) && o.placement === 'opening') slantCorners(model, kindW, kindH, M);
       holder.add(model);
       if (o.model_url) {
         loadGLB(o.model_url).then(src => {
@@ -1096,10 +1495,33 @@ export class ShedScene {
     return new Blob([data], { type: 'model/gltf-binary' });
   }
 
+  /** Tiny details (roof screws, hinge bolts) are hidden when they'd be under ~3 px on screen: smaller than that they
+   *  sparkle on and off as the camera moves. userData.detail = the part's size in feet. */
+  updateDetails() {
+    this._dTick = ((this._dTick || 0) + 1) % 30;   // re-collect after a rebuild, and twice a second in case doors were added or moved
+    if (!this._details || !this._dTick) { this._details = []; this.root.traverse(o => { if (o.userData?.detail) this._details.push(o); }); }
+    // cedar-grain bump on the trim: full strength up close, eased off further back, where it only shimmers
+    const tr = this.M?.trim;
+    if (tr?.bumpMap) {
+      tr.userData.bump ??= tr.bumpScale;
+      const d = this.camera.position.distanceTo(this.controls?.target || new THREE.Vector3());
+      tr.bumpScale = tr.userData.bump * Math.max(0, Math.min(1, (34 - d) / 18));
+    }
+    if (!this._details.length) return;
+    const hPx = this.renderer.domElement.height || 600, k = hPx / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
+    const camPos = this.camera.position, c = new THREE.Vector3();
+    for (const o of this._details) {
+      let d;
+      if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); c.copy(o.boundingSphere.center).applyMatrix4(o.matrixWorld); d = Math.max(0.1, camPos.distanceTo(c) - o.boundingSphere.radius); }
+      else d = camPos.distanceTo(o.getWorldPosition(c));
+      const px = o.userData.detail * k / d;
+      o.visible = o.visible ? px >= 2.7 : px >= 3.3;   // a little hysteresis: no blinking on and off right at the threshold
+    }
+  }
   snapshot(w = 640, h = 420) {
     const prev = [this.renderer.domElement.width, this.renderer.domElement.height];
     this.selBox.visible = this.selFill.visible = false;
-    this.renderer.render(this.scene, this.camera);
+    this.updateDetails(); this.renderer.render(this.scene, this.camera);
     const url = this.renderer.domElement.toDataURL('image/jpeg', 0.85);
     this.select(this.selected);
     return url;
@@ -1109,10 +1531,10 @@ export class ShedScene {
   /** Export one option's built-in 3D model as a .glb (a starting file to edit in Blender/SketchUp). */
   async exportOptionGLB(opt, colors = {}) {
     const M = makeMaterials({ siding_type: 'lap', roof_material: 'shingle' }, { siding: '#c2b49a', trim: '#f4f4ef', roof: '#3a3c3e', door: '#f4f4ef', ...colors });
-    M.cw = 4 / 12;
+    M.cw = 4 / 12; M.noCasing = opt.placement === 'opening';
     const w = Math.max(Number(opt.width) || 1, 0.3), h = Math.max(Number(opt.height) || 1, 0.1), d = Number(opt.depth) || 0.3;
     const g = new THREE.Group(); g.name = opt.name || 'option';
-    g.add(buildKind(opt.kind || 'box', w, h, d, M, { floorY: 0.75 }));
+    g.add(buildKind(opt.kind || 'box', w, h, d, M, { floorY: 0.75, opt }));
     g.scale.setScalar(0.3048); // feet → metres (glTF units)
     const data = await new Promise((res, rej) => new GLTFExporter().parse(g, res, rej, { binary: true }));
     return new Blob([data], { type: 'model/gltf-binary' });
@@ -1138,7 +1560,7 @@ export class ShedScene {
       holder.position.set(0, pl === 'ground' ? 0 : elev, pl === 'opening' ? -T / 2 : (flip ? T + 0.01 : 0));
       if (pl === 'ground') holder.position.y = 0;
       g.add(holder);
-      const model = buildKind(opt.kind || 'box', w, h, d, M, { floorY: 0.75 });
+      const model = buildKind(opt.kind || 'box', w, h, d, M, { floorY: 0.75, opt });
       holder.add(model);
       if (opt.model_url) loadGLB(opt.model_url).then(src => { holder.remove(model); holder.add(fitModel(src, w, h, pl === 'opening' ? T + 0.15 : d, pl === 'opening')); }).catch(() => {});
       this.geo = { W: L, D: 4, H: Hh, peak: 0 };

@@ -1,7 +1,7 @@
 // Customer-facing configurator: Style → Size → Colors → Options → Quote.
 import { ShedScene } from './shed3d.js';
-import { defaultConfig, priceConfig, money, WALLS, colorGroupEnabled, resolveTier, tierCatalog, findDealer, roofChoices, roofColorsFor, roofMaterialPrice, roofingList, optionAvailable, isPackage, placePackage } from './shared/pricing.js';
-import { shedGeometry, findSpot, canPlace, resolvePlacement, gableMode } from './shared/geometry.js';
+import { defaultConfig, priceConfig, money, WALLS, colorGroupEnabled, resolveTier, tierCatalog, findDealer, roofChoices, roofColorsFor, roofMaterialPrice, roofingList, optionAvailable, sanitizeConfig, isPackage, placePackage, lengthChoices, windowHeightAdjustable, isWindow, colorFor, doorColorMode, doorColorChoices, doorColorId } from './shared/pricing.js';
+import { shedGeometry, findSpot, canPlace, resolvePlacement, gableMode, inGable } from './shared/geometry.js';
 import { floorPlanSVG } from './shared/floorplan.js';
 import { buildDrawingPackage } from './drawings.js';
 
@@ -32,6 +32,7 @@ const ICONS = {
   door_double: '<svg viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="23"/><path d="M16 5v23M5 5l11 23M16 5l11 23M27 5 16 28M16 5 5 28"/></svg>',
   door_french: '<svg viewBox="0 0 32 32"><rect x="5" y="4" width="22" height="25"/><path d="M16 4v25M8 7h5v19H8zM19 7h5v19h-5zM8 13h5M8 19h5M19 13h5M19 19h5"/></svg>',
   door_rollup: '<svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="23"/><path d="M4 9h24M4 13h24M4 17h24M4 21h24M4 25h24"/></svg>',
+  door_garage: '<svg viewBox="0 0 32 32"><path d="M3 28V6h26v22"/><rect x="6" y="9" width="20" height="19"/><path d="M6 14h20M6 19h20M6 24h20M11 9v19M16 9v19M21 9v19"/></svg>',
   window: '<svg viewBox="0 0 32 32"><rect x="7" y="6" width="18" height="20"/><path d="M16 6v20M7 16h18M5 27h22"/></svg>',
   window_shutters: '<svg viewBox="0 0 32 32"><rect x="11" y="7" width="10" height="17"/><path d="M16 7v17M11 15h10M4 7h5v17H4zM23 7h5v17h-5z"/></svg>',
   window_transom: '<svg viewBox="0 0 32 32"><rect x="4" y="11" width="24" height="9"/><path d="M12 11v9M20 11v9"/></svg>',
@@ -45,6 +46,14 @@ const ICONS = {
   ramp: '<svg viewBox="0 0 32 32"><path d="M4 26h24V12z"/><path d="M10 22l2 4M16 18l3 8M22 15l3 11"/></svg>',
   cupola: '<svg viewBox="0 0 32 32"><path d="M16 2v5M8 15l8-8 8 8M10 15h12v13H10zM13 18h6v6h-6z"/></svg>',
   flowerbox: '<svg viewBox="0 0 32 32"><path d="M5 18h22l-2 9H7z"/><circle cx="10" cy="13" r="3"/><circle cx="17" cy="11" r="3"/><circle cx="23" cy="14" r="2.5"/></svg>',
+  door_panel: '<svg viewBox="0 0 32 32"><rect x="9" y="4" width="14" height="25"/><rect x="11.5" y="7" width="9" height="9"/><rect x="11.5" y="18" width="9" height="8"/><path d="M23 9h-3M23 16h-3M23 24h-3"/><circle cx="12" cy="17" r="1"/></svg>',
+  door_panel_double: '<svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="23"/><path d="M16 5v23"/><rect x="6.5" y="8" width="7" height="8"/><rect x="18.5" y="8" width="7" height="8"/><rect x="6.5" y="18" width="7" height="8"/><rect x="18.5" y="18" width="7" height="8"/><circle cx="18" cy="17" r="1"/></svg>',
+  door_carriage: '<svg viewBox="0 0 32 32"><rect x="9" y="4" width="14" height="25"/><rect x="11" y="6" width="10" height="4"/><path d="M13 6v4M15 6v4M17 6v4M19 6v4"/><rect x="11.5" y="12" width="9" height="6"/><rect x="11.5" y="20" width="9" height="6"/><circle cx="20" cy="19" r="1"/></svg>',
+  door_carriage_right: '<svg viewBox="0 0 32 32"><rect x="9" y="4" width="14" height="25"/><rect x="11" y="6" width="10" height="4"/><path d="M13 6v4M15 6v4M17 6v4M19 6v4"/><rect x="11.5" y="12" width="9" height="6"/><rect x="11.5" y="20" width="9" height="6"/><circle cx="12" cy="19" r="1"/></svg>',
+  door_carriage_double: '<svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="23"/><path d="M16 5v23"/><rect x="6" y="7" width="8" height="4"/><rect x="18" y="7" width="8" height="4"/><rect x="6.5" y="13" width="7" height="6"/><rect x="18.5" y="13" width="7" height="6"/><rect x="6.5" y="21" width="7" height="5"/><rect x="18.5" y="21" width="7" height="5"/><circle cx="18" cy="19" r="1"/></svg>',
+  shelf_double: '<svg viewBox="0 0 32 32"><path d="M4 10h24M4 20h24M7 6v20M25 6v20M9 10l-2 3M23 10l2 3M9 20l-2 3M23 20l2 3"/></svg>',
+  breaker: '<svg viewBox="0 0 32 32"><rect x="9" y="4" width="14" height="24" rx="1"/><path d="M12 9h8M12 13h8M12 17h8M12 21h8"/></svg>',
+  switch: '<svg viewBox="0 0 32 32"><rect x="11" y="6" width="10" height="20" rx="2"/><rect x="14.5" y="11" width="3" height="10" rx="1"/></svg>',
   none: '<svg viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="5"/><path d="M10 16l4 4 8-8"/></svg>',
 };
 const iconFor = o => o.image_url ? `<img src="${esc(o.image_url)}" alt="">` : (ICONS[o.kind] || ICONS.none);
@@ -124,7 +133,8 @@ $('#panel').addEventListener('input', e => {
 const avail = o => optionAvailable(curStyle(), o) && o.active !== 0;
 const listable = o => avail(o) && !o.package_only;          // parts only sold inside a package aren't listed
 const pkgOf = it => it?.package_of && state.config.items.find(x => x.uid === it.package_of);
-function pricing() { try { return priceConfig(state.catalog, state.config); } catch { return null; } }
+// price exactly what the server will keep (it drops parts that aren't allowed), so the two never disagree
+function pricing() { try { return priceConfig(state.catalog, sanitizeConfig(state.catalog, state.config)); } catch { return null; } }
 function rebuild() {
   scene.build(state.catalog, state.config);
   renderTotal();
@@ -146,7 +156,7 @@ function renderTotal() {
 function optDelta(o, it) {
   // price shown on swap tiles relative to the current slot
   const size = curSize();
-  const tmp = { ...state.config, items: [{ uid: 'x', option_id: o.id, wall: it?.wall, standard_of: it?.standard_of || null }] };
+  const tmp = { ...state.config, items: [{ uid: 'x', option_id: o.id, wall: it?.wall, standard_of: it?.standard_of || null, ...(it && it.option_id === o.id && Number(it.w) > 0 ? { w: it.w } : {}) }] };
   const p = priceConfig(state.catalog, tmp).lines.find(l => l.type === 'option');
   return p ? p.amount : 0;
 }
@@ -170,6 +180,9 @@ function preferredWall(o) {
 }
 function addOption(o) {
   const items = state.config.items;
+  // only what this style offers (the server drops anything else, so the price would disagree)
+  if (!optionAvailable(curStyle(), o)) throw new Error(`${o.name} isn't offered on the ${curStyle()?.name || 'selected'} style`);
+  if (o.package_only) throw new Error(`${o.name} only comes as part of a package`);
   if (o.placement === 'none') {
     const have = items.find(i => i.option_id === o.id && !i.package_of);
     if (have) return removeItem(have.uid);
@@ -247,13 +260,65 @@ function moveToWall(uid, wall) {
   if (o.placement === 'loft' && !geo().isGable(wall)) return toast('Lofts go on an end wall');
   if (gableMode(o) === 'only' && !geo().isGable(wall)) return toast(`${o.name} only fits up in a gable end`);
   const wantGable = it.gable && geo().isGable(wall);
-  const spot = findSpot(geo(), optById, state.config.items.filter(i => i.uid !== uid), o, wall, 0, uid, { w: it.w, h: it.h, gable: wantGable });
+  let spot = findSpot(geo(), optById, state.config.items.filter(i => i.uid !== uid), o, wall, 0, uid, { w: it.w, h: it.h, elev: it.elev, gable: wantGable });
+  let shortened = null;
+  if ((!spot || spot.wall !== wall) && lengthChoices(o).length) {
+    // items sold by length (double shelves): use the longest length that has room on that wall
+    for (const len of [...lengthChoices(o)].sort((a, b) => b - a)) {
+      if (len >= (Number(it.w) || Number(o.width))) continue;
+      const s2 = findSpot(geo(), optById, state.config.items.filter(i => i.uid !== uid), o, wall, 0, uid, { w: len, h: it.h, elev: it.elev });
+      if (s2 && s2.wall === wall) { spot = s2; shortened = len; break; }
+    }
+  }
   if (!spot || spot.wall !== wall) return notice(`No room on the ${wall} wall`, `The ${o.name} doesn't fit on the ${wall} wall — there isn't an open space wide enough${o.placement === 'opening' ? ' (including its trim)' : ''}.\n\n${NO_ROOM_TIP}`);
   Object.assign(it, spot); if (!it.gable) delete it.gable;
+  if (shortened) it.w = shortened;
   if (['wall_interior', 'loft'].includes(o.placement) && !state.interior) setInterior(true);
   rebuild(); selectItem(uid); showWall(wall); renderPanel();
+  if (shortened) toast(`Shortened to ${shortened}' — the longest that fits on the ${wall} wall`);
 }
 /** Make sure every item still fits after a style/size change; move or drop what doesn't. */
+const inchStr = ft => { const t = Math.round(ft * 12); return `${t}"`; };
+/** Customer moves a window up/down in 2" steps (when the admin allows it). */
+function setElev(uid, dir) {
+  const it = state.config.items.find(i => i.uid === uid); if (!it) return; const o = optById[it.option_id];
+  const g = geo(), cur = resolvePlacement(g, o, it).elev;
+  const next = Math.round((cur + dir * 2 / 12) * 12) / 12;
+  const cand = { ...it, elev: next };
+  const p = resolvePlacement(g, o, cand);
+  if (next < 1) return toast('That\'s as low as it goes');
+  if (Math.abs(p.elev - next) > 0.01) return toast('That\'s as high as it fits under the roof line');
+  if (!canPlace(g, optById, state.config.items, o, cand, uid)) return notice('No room there', `Moving the ${o.name} ${dir > 0 ? 'up' : 'down'} would overlap something else on the ${it.wall} wall.\n\nMove it sideways or move the other item first.`);
+  it.elev = next; rebuild(); selectItem(uid); renderPanelIfOptions();
+}
+function resetElev(uid) { const it = state.config.items.find(i => i.uid === uid); if (!it) return; const o = optById[it.option_id];
+  const cand = { ...it }; delete cand.elev;
+  if (!canPlace(geo(), optById, state.config.items, o, cand, uid)) return notice('No room there', `The standard height would overlap something else on the ${it.wall} wall.`);
+  delete it.elev; rebuild(); selectItem(uid); renderPanelIfOptions(); }
+/** For each length choice: that length if it has room somewhere on the item's current wall, else null. */
+function lengthFits(it, o) {
+  const g = geo();
+  return lengthChoices(o).map(len => {
+    const cand = { ...it, w: len };
+    if (canPlace(g, optById, state.config.items, o, cand, it.uid)) return len;
+    const sp = findSpot(g, optById, state.config.items, o, it.wall, it.offset, it.uid, { w: len, h: it.h, elev: it.elev });
+    return sp && sp.wall === it.wall ? len : null;
+  });
+}
+/** Customer picks a length (e.g. double shelves). */
+function setLength(uid, len) {
+  const it = state.config.items.find(i => i.uid === uid); if (!it) return; const o = optById[it.option_id];
+  const cand = { ...it, w: len };
+  if (!canPlace(geo(), optById, state.config.items, o, cand, uid)) {
+    const spot = findSpot(geo(), optById, state.config.items, o, it.wall, it.offset, uid, { w: len, h: it.h, elev: it.elev });
+    if (!spot || spot.wall !== it.wall) {
+      const fits = lengthFits(it, o).filter(Boolean); const best = fits.length ? Math.max(...fits) : null;
+      return notice(`No room for ${len}' ${o.name}`, `A ${len}' length doesn't fit on the ${it.wall} wall — there isn't an open space that long (doors and windows are in the way).\n\n${best ? `The longest that fits on this wall is ${best}'. ` : ''}Pick a shorter length, move it to another wall, or move something out of the way.`);
+    }
+    Object.assign(cand, spot);
+  }
+  Object.assign(it, cand); rebuild(); selectItem(uid); renderPanelIfOptions();
+}
 function setGable(uid, on) {
   const it = state.config.items.find(i => i.uid === uid); if (!it) return; const o = optById[it.option_id];
   if (on && (!WALLS.includes(it.wall) || !geo().isGable(it.wall) || gableMode(o) !== 'allow')) return;
@@ -333,11 +398,27 @@ function showWall(wall) {
 // ---------------------------------------------------------------------------
 // Selected item card
 // ---------------------------------------------------------------------------
-function selectItem(uid) {
+// Selecting an item: a small toolbar next to it (move, edit, remove), so it never covers what you're moving.
+// "Edit" opens the full editor docked away from the item (side panel on tablets/computers, bottom sheet on phones)
+// and the 3D picture slides into the open space. Dragging shows neither.
+let editing = false, chipRaf = 0;
+const narrow = () => $('#viewport').clientWidth < 700;
+function selectItem(uid, opts = {}) {
+  const same = uid && uid === state.selected;
+  if (!uid) editing = false;
+  else if (opts.edit !== undefined) editing = !!opts.edit;
+  else if (!same) editing = false; // a new item starts with the small toolbar
   state.selected = uid; scene.select(uid);
-  const card = $('#itemcard');
+  const card = $('#itemcard'), chip = $('#itemchip');
   const it = uid && state.config.items.find(i => i.uid === uid);
-  if (!it) { card.hidden = true; return; }
+  if (!it || opts.dragging) {
+    card.hidden = true; chip.hidden = true; stopChip();
+    if (!it) { document.body.classList.remove('card-open'); dockCard(null); }
+    return;
+  }
+  if (!editing) { card.hidden = true; document.body.classList.remove('card-open'); dockCard(null); renderChip(it); return; }
+  chip.hidden = true; stopChip();
+  document.body.classList.add('card-open');
   const o = optById[it.option_id];
   const pk = pkgOf(it);
   const alts = pk ? [o] : state.catalog.options.filter(x => (listable(x) || x.id === o.id) && (o.swap_group ? x.swap_group === o.swap_group : (x.category === o.category && x.placement === o.placement)));
@@ -365,12 +446,94 @@ function selectItem(uid) {
       ${wallable ? `<div class="walls">${WALLS.map(w => { const no = gableMode(o) === 'only' && !geo().isGable(w); return `<button data-wall="${w}" class="${it.wall === w ? 'on' : ''}" ${no ? 'disabled title="Gable ends only"' : ''}>${w}</button>`; }).join('')}</div>` : ''}
       ${movable ? `<div class="mv"><button data-move="-1" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button data-move="1" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>` : ''}
     </div>` : ''}
+    ${doorColorMode(o) === 'custom' ? (() => { const cur = doorColorId(state.catalog, o, it, state.config.colors.door); return `<div class="ic-label">Door color</div><div class="swatches sm">${doorColorChoices(state.catalog, o).map(c => `<button class="sw ${c.id === cur ? 'on' : ''}" data-dcolor="${c.id}" title="${esc(c.name)}"><i style="background:${esc((/match\s*(trim|siding)/i.exec(c.name) && state.catalog.colors.find(x => x.id === state.config.colors[/siding/i.test(c.name) ? 'siding' : 'trim'])?.hex) || c.hex)}"></i>${esc(c.name)}${c.price && showPrices() ? `<em>+${fmt(c.price)}</em>` : ''}</button>`).join('')}</div>`; })() : ''}
     ${gableMode(o) === 'allow' && geo().isGable(it.wall) ? `<div class="ic-label">Height</div><div class="walls"><button data-gable="0" class="${it.gable ? '' : 'on'}">On the wall</button><button data-gable="1" class="${it.gable ? 'on' : ''}">Up in the gable</button></div>` : ''}
     ${gableMode(o) === 'only' ? `<div class="ic-meta" style="margin-top:8px">Sits up in the gable end.</div>` : ''}
+    ${(() => {
+      if (!(isWindow(o) && windowHeightAdjustable(state.catalog) && WALLS.includes(it.wall) && !inGable(geo(), o, it) && !pk)) return '';
+      const g = geo(), pl = resolvePlacement(g, o, it);
+      const can = d => { const e = Math.round((pl.elev + d * 2 / 12) * 12) / 12; if (e < 1) return false; const c = { ...it, elev: e }; return Math.abs(resolvePlacement(g, o, c).elev - e) < 0.01 && canPlace(g, optById, state.config.items, o, c, it.uid); };
+      return `<div class="ic-label">Height off floor</div><div class="ic-row hgt"><div class="mv"><button data-elev="-1" aria-label="Lower 2 inches" ${can(-1) ? '' : 'disabled title="As low as it goes here"'}><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button data-elev="1" aria-label="Raise 2 inches" ${can(1) ? '' : 'disabled title="As high as it fits under the roof line"'}><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div>
+        <span class="ic-meta">Bottom <b>${inchStr(pl.elev)}</b> · top <b>${inchStr(pl.elev + pl.h)}</b>${it.elev !== undefined ? ' · <button class="link-sm" data-elevreset="1">standard</button>' : ''}</span></div>`;
+    })()}
+    ${(() => {
+      const lc = lengthChoices(o); if (!lc.length || !WALLS.includes(it.wall)) return '';
+      const cur = Number(it.w) > 0 ? Number(it.w) : Number(o.width);
+      const L = geo().wallLen(it.wall);
+      const fit = lengthFits(it, o);
+      return `<div class="ic-label">Length</div><div class="walls">${lc.map((v, i) => { const on = Math.abs(v - cur) < 0.01; const why = v > L + 0.01 ? 'Longer than this wall' : !fit[i] && !on ? 'No open space this long on this wall' : ''; return `<button data-len="${v}" class="${on ? 'on' : ''}" ${why ? `disabled title="${why}"` : ''}>${v}'</button>`; }).join('')}</div>${fit.some((f, i) => !f && lc[i] <= L + 0.01) ? '<div class="ic-meta" style="margin-top:6px">Greyed-out lengths are blocked by a door or window on this wall — try another wall.</div>' : ''}`;
+    })()}
     <div class="ic-foot">${pk ? '<span class="ic-meta">Drag it or use the arrows to move it</span>' : `<button class="link-danger" data-act="remove">Remove${removedCredit && showPrices() ? ` (${fmt(removedCredit)})` : ''}</button>`}
       <button class="btn primary sm" data-act="close">Done</button></div>`;
   card.hidden = false;
+  dockCard(it);
 }
+
+// ---- the small toolbar next to the selected item
+function renderChip(it) {
+  const chip = $('#itemchip'), o = optById[it.option_id], pk = pkgOf(it);
+  const movable = o.placement !== 'loft';
+  chip.innerHTML = `<span class="ch-name" title="${esc(o.name)}">${esc(o.name)}</span>
+    ${movable ? `<button data-move="-1" aria-label="Move left" title="Move left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button data-move="1" aria-label="Move right" title="Move right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}
+    <button class="ch-edit" data-act="edit">Edit</button>
+    ${pk ? '' : `<button class="ch-rm" data-act="remove" aria-label="Remove" title="Remove"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>`}
+    <button class="ch-x" data-act="close" aria-label="Deselect" title="Done">&times;</button>`;
+  chip.hidden = false;
+  startChip();
+}
+function placeChip() {
+  const chip = $('#itemchip'); if (chip.hidden || !state.selected) return;
+  const r = scene.screenRect(state.selected), vp = $('#viewport'), W = vp.clientWidth, H = vp.clientHeight;
+  const cw = chip.offsetWidth, ch = chip.offsetHeight, gap = 12, topMin = 60, botMax = H - 58;
+  if (!r) { chip.style.left = Math.max(8, (W - cw) / 2) + 'px'; chip.style.top = (botMax - ch) + 'px'; return; }
+  let top = r.top - ch - gap; // above the item…
+  if (top < topMin) top = r.bottom + gap; // …or below it…
+  let left = r.cx - cw / 2;
+  if (top + ch > botMax) { // …or beside it when it fills the height
+    top = Math.min(Math.max(topMin, r.cy - ch / 2), botMax - ch);
+    left = r.right + gap + cw < W - 8 ? r.right + gap : r.left - gap - cw;
+  }
+  chip.style.left = Math.round(Math.min(Math.max(8, left), W - cw - 8)) + 'px';
+  chip.style.top = Math.round(Math.min(Math.max(topMin, top), botMax - ch)) + 'px';
+}
+function startChip() { if (chipRaf) return; const tick = () => { placeChip(); chipRaf = requestAnimationFrame(tick); }; tick(); }
+function stopChip() { cancelAnimationFrame(chipRaf); chipRaf = 0; }
+$('#itemchip').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const uid = state.selected;
+  if (b.dataset.act === 'edit') selectItem(uid, { edit: true });
+  else if (b.dataset.act === 'close') selectItem(null);
+  else if (b.dataset.act === 'remove') removeItem(uid);
+  else if (b.dataset.move) moveItem(uid, Number(b.dataset.move));
+});
+
+// ---- full editor: dock it on the side away from the item (or as a bottom sheet on phones) and slide the 3D
+// picture into the space that's left, so the item being edited stays in view
+function dockCard(it) {
+  const card = $('#itemcard');
+  card.classList.remove('dock-left', 'dock-right', 'sheet');
+  if (!it || card.hidden) { scene.setInset(null); return; }
+  // Slide the 3D view (not the camera angle) so the item sits in the middle of the space the editor leaves open.
+  const shiftFor = (pos, free0, free1, min) => 2 * Math.max(min, pos - (free0 + free1) / 2);
+  scene.setInset(null);
+  const r = scene.screenRect(it.uid), vp = $('#viewport'), W = vp.clientWidth, H = vp.clientHeight;
+  if (narrow()) {
+    card.classList.add('sheet');
+    requestAnimationFrame(() => {
+      if (card.hidden) return scene.setInset(null);
+      const top = card.getBoundingClientRect().top - vp.getBoundingClientRect().top; // where the sheet starts
+      scene.setInset({ bottom: r ? shiftFor(r.cy, 56, top - 8, 0) : H - top });
+    });
+    return;
+  }
+  const side = r && r.cx < W / 2 ? 'right' : 'left';
+  card.classList.add('dock-' + side);
+  const cw = card.offsetWidth + 24;
+  if (!r) return scene.setInset({ [side]: cw });
+  scene.setInset(side === 'right' ? { right: shiftFor(r.cx, 0, W - cw, 0) } : { left: shiftFor(W - r.cx, 0, W - cw, 0) });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.selected) selectItem(null); });
+window.addEventListener('resize', () => { if (editing && state.selected) dockCard(state.config.items.find(i => i.uid === state.selected)); });
 $('#itemcard').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const uid = state.selected;
@@ -380,6 +543,10 @@ $('#itemcard').addEventListener('click', e => {
   else if (b.dataset.wall) moveToWall(uid, b.dataset.wall);
   else if (b.dataset.move) moveItem(uid, Number(b.dataset.move));
   else if (b.dataset.gable !== undefined) setGable(uid, b.dataset.gable === '1');
+  else if (b.dataset.dcolor) { const it = state.config.items.find(i => i.uid === uid); if (it) { it.color_id = Number(b.dataset.dcolor); rebuild(); selectItem(uid); renderPanel(); } }
+  else if (b.dataset.elev) setElev(uid, Number(b.dataset.elev));
+  else if (b.dataset.elevreset) resetElev(uid);
+  else if (b.dataset.len) setLength(uid, Number(b.dataset.len));
 });
 
 // ---------------------------------------------------------------------------
@@ -463,11 +630,13 @@ function renderColors() {
     }).join('')}</div>`;
   }
   html += groups.map(([k, label]) => {
-    const list = k === 'roof' ? roofColorsFor(state.catalog, state.config.roof_material) : cs.filter(c => c.category === k && c.active !== 0);
+    // "Match Trim" / "Match Siding" swatches show the color they follow right now
+    const swatchHex = c => { const m = /match\s*(trim|siding)/i.exec(c.name || ''); return (m && cs.find(x => x.id === state.config.colors[m[1].toLowerCase()])?.hex) || c.hex; };
+    const list = k === 'roof' ? roofColorsFor(state.catalog, state.config.roof_material) : cs.filter(c => colorFor(c, k) && c.active !== 0);
     if (!list.length) return '';
     const sel = list.find(c => c.id === state.config.colors[k]);
     return `<h3>${label}</h3><p class="chosen">${sel ? `<b>${esc(sel.name)}</b>${sel.price && showPrices() ? ' · +' + fmt(sel.price) : ''}` : ''}</p>
-    <div class="swatches">${list.map(c => `<button class="sw ${c.id === state.config.colors[k] ? 'on' : ''}" data-color="${k}:${c.id}" title="${esc(c.name)}"><i style="background:${esc(c.hex)}"></i>${esc(c.name)}${c.price && showPrices() ? `<em>+${fmt(c.price)}</em>` : ''}</button>`).join('')}</div>`;
+    <div class="swatches">${list.map(c => `<button class="sw ${c.id === state.config.colors[k] ? 'on' : ''}" data-color="${k}:${c.id}" title="${esc(c.name)}"><i style="background:${esc(swatchHex(c))}"></i>${esc(c.name)}${c.price && showPrices() ? `<em>+${fmt(c.price)}</em>` : ''}</button>`).join('')}</div>`;
   }).join('');
   return html;
 }
@@ -491,7 +660,7 @@ function renderOptions() {
     for (const o of list) {
       const c = counts[o.id] || 0;
       const pr = (() => { try { return priceConfig(state.catalog, { ...state.config, items: [{ uid: 'p', option_id: o.id, wall: 'back' }] }).lines.find(l => l.type === 'option')?.amount ?? 0; } catch { return o.price; } })();
-      const unit = { per_sqft: ` (${fmt(o.price)}/sq ft)`, per_ft_wall: ` (${fmt(o.price)}/ft)`, per_ft_width: ` (${fmt(o.price)}/ft)` }[o.price_unit] || '';
+      const unit = { per_ft_item: ` (${fmt(o.price)}/ft)`, per_sqft: ` (${fmt(o.price)}/sq ft)`, per_ft_wall: ` (${fmt(o.price)}/ft)`, per_ft_width: ` (${fmt(o.price)}/ft)` }[o.price_unit] || '';
       const incl = isPackage(o) ? o.package_items.map(pi => { const x = optById[pi.option_id]; return x ? `${Number(pi.qty) > 1 ? pi.qty + ' × ' : ''}${x.name}` : ''; }).filter(Boolean).join(' · ') : '';
       html += `<div class="opt"><div class="ico">${iconFor(o)}</div><div class="meta"><b>${esc(o.name)}</b>${o.description ? `<small>${esc(o.description)}</small>` : ''}${incl ? `<small class="incl">Includes: ${esc(incl)}</small>` : ''}${showPrices() ? `<span class="p">${fmt(pr)}${unit}</span>` : ''}</div>`;
       if (o.placement === 'none') html += `<button class="tog ${c ? 'on' : ''}" data-toggle="${o.id}" aria-label="Toggle ${esc(o.name)}"></button>`;
@@ -513,7 +682,7 @@ function renderQuote() {
     ? `<h2>Save this design</h2><p class="sub">${pf.first_name ? `It goes back to the contract for <b>${esc([pf.first_name, pf.last_name].filter(Boolean).join(' '))}</b>.` : 'Enter the customer, then save. It goes straight back to the contract.'} Nothing is sent to the customer.</p>`
     : `<h2>Your quote</h2><p class="sub">Review your shed and tell us where to send your quote.</p>`;
   return `${head}
-  <div class="lines">${lines.map(l => `<div class="line"><div>${esc(l.label)}${l.note ? `<small>${esc(l.note)}</small>` : ''}${l.wall && WALLS.includes(l.wall) ? `<small>${esc(l.wall)} wall</small>` : ''}</div><div class="${l.amount < 0 ? 'neg' : ''}">${sp ? (l.note === 'Standard' ? 'Included' : fmt(l.amount)) : ''}</div></div>`).join('')}
+  <div class="lines">${lines.map(l => `<div class="line"><div>${esc(l.label)}${l.note ? `<small>${esc(l.note)}</small>` : ''}${l.wall && WALLS.includes(l.wall) ? `<small>${esc(l.wall)} wall${l.detail ? ' · ' + esc(l.detail) : ''}</small>` : l.detail ? `<small>${esc(l.detail)}</small>` : ''}</div><div class="${l.amount < 0 ? 'neg' : ''}">${sp ? (l.note === 'Standard' ? 'Included' : fmt(l.amount)) : ''}</div></div>`).join('')}
   ${sp && p.delivery ? `<div class="line"><div>Delivery</div><div>${fmt(p.delivery)}</div></div>` : ''}
   ${sp && p.tax ? `<div class="line"><div>Tax (${p.tax_rate}%)</div><div>${fmt(p.tax)}</div></div>` : ''}
   ${sp ? `<div class="line tot"><div>Total</div><div>${fmt(p.total)}</div></div>` : ''}
@@ -575,12 +744,11 @@ $('#panel').addEventListener('click', e => {
     const [k, id] = d.color.split(':'); state.config.colors[k] = Number(id); rebuild(); renderPanel();
   } else if (d.acc) {
     state.openCats.has(d.acc) ? state.openCats.delete(d.acc) : state.openCats.add(d.acc); b.parentElement.classList.toggle('open');
-  } else if (d.add) addOption(optById[d.add]);
-  else if (d.toggle) addOption(optById[d.toggle]);
+  } else if (d.add || d.toggle) { try { addOption(optById[d.add || d.toggle]); } catch (e) { toast(e.message); } }
   else if (d.dec) {
     const list = state.config.items.filter(i => i.option_id === Number(d.dec) && !i.package_of);
     const nonStd = list.filter(i => !i.standard_of); removeItem((nonStd.at(-1) || list.at(-1)).uid);
-  } else if (d.sel) { selectItem(d.sel); const it = state.config.items.find(i => i.uid === d.sel); if (it && WALLS.includes(it.wall)) showWall(it.wall); }
+  } else if (d.sel) { selectItem(d.sel, { edit: true }); const it = state.config.items.find(i => i.uid === d.sel); if (it && WALLS.includes(it.wall)) showWall(it.wall); }
   else if (d.zipgo !== undefined) setLocation({ zip: ($('#zipIn')?.value || '').trim() });
   else if (d.dl === 'glb') downloadGLB();
   else if (d.dl === 'quotepdf') downloadQuotePDF(b);
@@ -620,7 +788,7 @@ async function submitQuote() {
   const btn = $('#next'); btn.disabled = true; btn.textContent = 'Sending…';
   const utm = {}; for (const [k, v] of params) if (k.startsWith('utm_') || k === 'gclid' || k === 'fbclid') utm[k] = v;
   try {
-    const body = { config: state.config, customer: data, utm, source: params.get('source') || document.referrer || 'configurator' };
+    const body = { config: state.config, customer: data, utm, source: params.get('source') || document.referrer || 'configurator', with_drawings: true };
     // the contact id is kept even when the CRM is off (the lookup above fails), so the design stays on the same customer
     if (state.pos) Object.assign(body, { pos: true, contact_id: state.pos.contact?.id || state.pos.contactId || null, source: 'Point of sale' });
     const r = await fetch('/api/v1/quotes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -633,7 +801,8 @@ async function submitQuote() {
     try { window.parent !== window && window.parent.postMessage({ type: 'shedbuilder:quote', quote: j }, '*'); } catch { /* ignore */ }
     history.replaceState(null, '', `?q=${j.token}`);
     renderSteps(); renderPanel();
-    if (S().thank_you_url) setTimeout(() => { (window.top || window).location.href = S().thank_you_url + (S().thank_you_url.includes('?') ? '&' : '?') + 'quote=' + encodeURIComponent(j.number); }, 2500);
+    const sent = j.drawings_upload ? sendDrawings(j) : Promise.resolve();
+    if (S().thank_you_url) Promise.race([sent, new Promise(r => setTimeout(r, 25000))]).then(() => setTimeout(() => { (window.top || window).location.href = S().thank_you_url + (S().thank_you_url.includes('?') ? '&' : '?') + 'quote=' + encodeURIComponent(j.number); }, 2500));
   } catch (e) { err.textContent = e.message; err.hidden = false; }
   finally { btn.disabled = false; if (!state.submitted) btn.textContent = quoteBtnLabel(); }
 }
@@ -643,6 +812,15 @@ async function submitQuote() {
 // ---------------------------------------------------------------------------
 function fileBase() { const q = state.submitted; const st = curStyle(), z = curSize(); return (q ? q.number + '-' : '') + `${st.name}-${z.width}x${z.depth}`.replace(/[^a-z0-9-]+/gi, '-'); }
 function saveBlob(blob, name) { if (window.__shedSave) return window.__shedSave(blob, name); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+/** The company's quote PDF (sent to their CRM) needs the drawings; the server adds its own pricing page. */
+async function sendDrawings(q) {
+  try {
+    const quote = { ...q, config: state.config, created_at: new Date().toISOString().replace('T', ' ').slice(0, 19) };
+    const blob = await buildDrawingPackage(state.catalog, quote, { company: S().company_name || '', withPricing: false });
+    const fd = new FormData(); fd.append('drawings', blob, `${q.number}-drawings.pdf`);
+    await fetch(q.drawings_upload, { method: 'POST', body: fd });
+  } catch (e) { console.warn('Drawings not sent:', e); } // the company still gets the pricing pages
+}
 async function downloadQuotePDF(btn) {
   const q = state.submitted; if (!q) return;
   const label = btn.innerHTML; btn.disabled = true; btn.textContent = 'Building your PDF…';
@@ -773,7 +951,7 @@ async function boot() {
   if (st.phone) { $('#phone').textContent = st.phone; $('#phone').href = 'tel:' + st.phone.replace(/[^\d+]/g, ''); $('#phone').hidden = false; }
 
   scene = new ShedScene($('#viewport'), {
-    onSelect: uid => { selectItem(uid); $('#hint').classList.add('gone'); },
+    onSelect: (uid, o) => { selectItem(uid, o || {}); $('#hint').classList.add('gone'); },
     ...(new URLSearchParams(location.search).has('debug') ? {} : {}),
     onDrag: dragItem,
     onDragEnd: uid => { $('#viewport').classList.remove('dragging'); selectItem(uid); renderPanelIfOptions(); },
@@ -812,7 +990,7 @@ async function boot() {
   if (savedLoc.zip && !state.config.zip && /^\d{5}$/.test(savedLoc.zip)) state.config.zip = savedLoc.zip;
   applyTier();
   rebuild();
-  if (params.has('debug')) window.__shed = { scene, state, optById, addOption, removeItem, swapItem, moveItem, moveToWall, setGable, dragItem, fitItems, pricing, notice, go };
+  if (params.has('debug')) window.__shed = { scene, state, optById, addOption, removeItem, swapItem, moveItem, moveToWall, setGable, selectItem, setElev, setLength, dragItem, fitItems, pricing, notice, go };
   renderSteps(); renderPanel();
   if (state.jumpToSize) setTimeout(() => $('#sizeHead')?.scrollIntoView({ block: 'start' }), 50);
   setTimeout(() => $('#loading').classList.add('gone'), 150);

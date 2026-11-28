@@ -554,6 +554,171 @@
       "upper_len": null
      }
     ]
+   },
+   {
+    "id": 5,
+    "name": "Chicken Coop",
+    "description": "Walk-in coop with an outside nest box, chicken door and ramp, and roost bars. Deep roof overhang over the windows.",
+    "image_url": null,
+    "roof_type": "gable",
+    "ridge_axis": "depth",
+    "wall_height": 6,
+    "roof_pitch": 6,
+    "overhang": 0.5,
+    "siding_type": "lp_smartside",
+    "roof_material": "metal",
+    "roof_choices": [
+     "shingle",
+     "metal"
+    ],
+    "gable_overhang": 0.33,
+    "standard_options": [
+     {
+      "option_id": 34,
+      "wall": "front",
+      "offset": -0.6
+     },
+     {
+      "option_id": 38,
+      "wall": "right",
+      "offset": -2.3
+     },
+     {
+      "option_id": 38,
+      "wall": "right",
+      "offset": 0
+     },
+     {
+      "option_id": 38,
+      "wall": "right",
+      "offset": 2.3
+     },
+     {
+      "option_id": 35,
+      "wall": "right",
+      "offset": 0
+     },
+     {
+      "option_id": 36,
+      "wall": "back",
+      "offset": 1.2
+     },
+     {
+      "option_id": 37,
+      "wall": "left",
+      "offset": 0
+     }
+    ],
+    "default_colors": {
+     "siding": 7,
+     "trim": 9,
+     "roof": 18,
+     "door": 31
+    },
+    "active": 1,
+    "sort": 10,
+    "fascia_size": null,
+    "rake_size": null,
+    "corner_trim": 5.5,
+    "casing_trim": null,
+    "roof_pitch_lower": null,
+    "gambrel_break": null,
+    "metal_rake_size": null,
+    "metal_rake_leg": null,
+    "trim_type": "lp",
+    "gambrel_lower_len": null,
+    "roof_pitch_back": null,
+    "roof_edge": "metal_rake",
+    "rake_cap_size": null,
+    "drip_edge_size": null,
+    "drip_edge_color": "roof",
+    "available_options": [
+     34,
+     38,
+     35,
+     36,
+     37,
+     1,
+     8,
+     29,
+     12,
+     15,
+     17,
+     13,
+     26,
+     25
+    ],
+    "gambrel_upper_len": null,
+    "rake_tail": null,
+    "overhang_right": 1.5,
+    "sizes": [
+     {
+      "id": 28,
+      "style_id": 5,
+      "width": 6,
+      "depth": 8,
+      "price": 2920,
+      "active": 1,
+      "sort": 0,
+      "hip_len": null,
+      "upper_len": null
+     },
+     {
+      "id": 29,
+      "style_id": 5,
+      "width": 6,
+      "depth": 10,
+      "price": 3400,
+      "active": 1,
+      "sort": 1,
+      "hip_len": null,
+      "upper_len": null
+     },
+     {
+      "id": 30,
+      "style_id": 5,
+      "width": 8,
+      "depth": 8,
+      "price": 3560,
+      "active": 1,
+      "sort": 2,
+      "hip_len": null,
+      "upper_len": null
+     },
+     {
+      "id": 31,
+      "style_id": 5,
+      "width": 8,
+      "depth": 10,
+      "price": 4200,
+      "active": 1,
+      "sort": 3,
+      "hip_len": null,
+      "upper_len": null
+     },
+     {
+      "id": 32,
+      "style_id": 5,
+      "width": 8,
+      "depth": 12,
+      "price": 4840,
+      "active": 1,
+      "sort": 4,
+      "hip_len": null,
+      "upper_len": null
+     },
+     {
+      "id": 33,
+      "style_id": 5,
+      "width": 10,
+      "depth": 12,
+      "price": 5800,
+      "active": 1,
+      "sort": 5,
+      "hip_len": null,
+      "upper_len": null
+     }
+    ]
    }
   ],
   "colors": [
@@ -896,19 +1061,32 @@
     "price": 0,
     "active": 1,
     "sort": 29
+   },
+   {
+    "id": 35,
+    "name": "Match Siding",
+    "hex": "#c2b49a",
+    "category": "door",
+    "material": null,
+    "price": 0,
+    "active": 1,
+    "sort": 30,
+    "uses": [
+     "door"
+    ]
    }
   ],
   "options": [
    {
     "id": 1,
-    "name": "36\" Single Door",
-    "description": "Pre-hung wood door with lock set.",
+    "name": "36\" Standard Door",
+    "description": "Matches one side of the 6' Double Doors. Hinged on the right.",
     "category": "doors",
-    "kind": "door_single",
+    "kind": "door_panel",
     "placement": "opening",
     "swap_group": "door",
     "width": 3,
-    "height": 6.67,
+    "height": 6.33,
     "depth": 0.3,
     "elevation": 0,
     "price": 275,
@@ -921,7 +1099,10 @@
     "sort": 0,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 2,
@@ -945,7 +1126,10 @@
     "sort": 1,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 3,
@@ -969,14 +1153,17 @@
     "sort": 2,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 4,
     "name": "6' Double Doors",
     "description": null,
     "category": "doors",
-    "kind": "door_double",
+    "kind": "door_panel_double",
     "placement": "opening",
     "swap_group": "door",
     "width": 6,
@@ -993,7 +1180,10 @@
     "sort": 3,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 5,
@@ -1017,7 +1207,10 @@
     "sort": 4,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 6,
@@ -1041,7 +1234,10 @@
     "sort": 5,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 7,
@@ -1065,7 +1261,64 @@
     "sort": 6,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
+   },
+   {
+    "id": 30,
+    "name": "72\" Carriage House Double Doors",
+    "description": "Double doors with 5-lite transom windows, raised panels and black strap hinges.",
+    "category": "doors",
+    "kind": "door_carriage_double",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 6,
+    "height": 5.958333333333333,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 895,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 7,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
+   },
+   {
+    "id": 31,
+    "name": "36\" Carriage House Door",
+    "description": "Matches one side of the 72\" Carriage House Double Doors: 5-lite window, raised panels, black hinges. Hinged on the right.",
+    "category": "doors",
+    "kind": "door_carriage_right",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 3,
+    "height": 5.958333333333333,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 450,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 8,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 20,
@@ -1114,7 +1367,10 @@
       "offset": null
      }
     ],
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 21,
@@ -1138,7 +1394,10 @@
     "sort": 1,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 22,
@@ -1162,7 +1421,10 @@
     "sort": 2,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 16,
@@ -1186,7 +1448,10 @@
     "sort": 4,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 27,
@@ -1210,7 +1475,10 @@
     "sort": 10,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 1
+    "package_only": 1,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 28,
@@ -1234,7 +1502,10 @@
     "sort": 11,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 12,
@@ -1258,7 +1529,10 @@
     "sort": 0,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 13,
@@ -1271,7 +1545,7 @@
     "width": 2.5,
     "height": 0.7,
     "depth": 0.75,
-    "elevation": 2.7,
+    "elevation": 2.4,
     "price": 95,
     "price_unit": "each",
     "model_url": null,
@@ -1282,7 +1556,10 @@
     "sort": 1,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 14,
@@ -1306,7 +1583,10 @@
     "sort": 2,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 15,
@@ -1330,7 +1610,10 @@
     "sort": 3,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 17,
@@ -1354,7 +1637,10 @@
     "sort": 0,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 18,
@@ -1378,7 +1664,10 @@
     "sort": 1,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 19,
@@ -1402,7 +1691,37 @@
     "sort": 2,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
+   },
+   {
+    "id": 32,
+    "name": "Double Shelves (20\" deep)",
+    "description": "Built-in double shelves: 2x4 frame with front legs, OSB tops, 20\" deep. Lower shelf about 15\" off the floor, top at 36\". Pick the length, then drag it along the wall.",
+    "category": "interior",
+    "kind": "shelf_double",
+    "placement": "wall_interior",
+    "swap_group": null,
+    "width": 6,
+    "height": 3,
+    "depth": 1.6666666666666667,
+    "elevation": 0,
+    "price": 24,
+    "price_unit": "per_ft_item",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 3,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": "4, 6, 8, 10, 12"
    },
    {
     "id": 23,
@@ -1426,7 +1745,10 @@
     "sort": 0,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 24,
@@ -1450,7 +1772,10 @@
     "sort": 1,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 25,
@@ -1474,7 +1799,10 @@
     "sort": 2,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 26,
@@ -1498,7 +1826,10 @@
     "sort": 3,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 8,
@@ -1522,7 +1853,10 @@
     "sort": 0,
     "gable_mode": "allow",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 9,
@@ -1546,7 +1880,10 @@
     "sort": 1,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 10,
@@ -1570,7 +1907,10 @@
     "sort": 2,
     "gable_mode": "",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
    },
    {
     "id": 11,
@@ -1594,7 +1934,37 @@
     "sort": 3,
     "gable_mode": "allow",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
+   },
+   {
+    "id": 33,
+    "name": "2' x 3' Window (top & bottom grids)",
+    "description": null,
+    "category": "windows",
+    "kind": "window",
+    "placement": "opening",
+    "swap_group": "window",
+    "width": 2,
+    "height": 3,
+    "depth": 0.3,
+    "elevation": 3.5,
+    "price": 175,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 5,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": "2x2",
+    "grid_bottom": "2x2",
+    "length_choices": null
    },
    {
     "id": 29,
@@ -1618,7 +1988,288 @@
     "sort": 99,
     "gable_mode": "only",
     "package_items": null,
-    "package_only": 0
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null
+   },
+   {
+    "id": 34,
+    "name": "30\" Coop Door",
+    "description": "Walk-in coop door: siding-coloured boards with a trim-coloured frame and black hinges.",
+    "category": "doors",
+    "kind": "door_coop",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 2.5,
+    "height": 5.5,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 225,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 20,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "only_styles": [
+     5
+    ]
+   },
+   {
+    "id": 35,
+    "name": "Outside Nest Box",
+    "description": "Nest box on the outside wall with a hinged lid, so you can collect eggs without going in. About one nest per foot. Pick the length.",
+    "category": "exterior",
+    "kind": "nest_box",
+    "placement": "opening",
+    "swap_group": null,
+    "width": 6,
+    "height": 1,
+    "depth": 1.3333333333333333,
+    "elevation": 1.4,
+    "price": 55,
+    "price_unit": "per_ft_item",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 2,
+    "active": 1,
+    "sort": 20,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": "3, 4, 5, 6, 8",
+    "only_styles": [
+     5
+    ]
+   },
+   {
+    "id": 36,
+    "name": "Chicken Door with Ramp",
+    "description": "Small chicken door near the floor with a cleated ramp down to the ground.",
+    "category": "exterior",
+    "kind": "pop_door",
+    "placement": "opening",
+    "swap_group": null,
+    "width": 1.0833333333333333,
+    "height": 1.5,
+    "depth": 2.5,
+    "elevation": 0.08,
+    "price": 95,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 2,
+    "active": 1,
+    "sort": 21,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "only_styles": [
+     5
+    ]
+   },
+   {
+    "id": 37,
+    "name": "Roost Bars",
+    "description": "Two 2x4 roost bars at different heights on braced arms along an inside wall. Pick the length.",
+    "category": "interior",
+    "kind": "roost",
+    "placement": "wall_interior",
+    "swap_group": null,
+    "width": 6,
+    "height": 4,
+    "depth": 2,
+    "elevation": 0,
+    "price": 14,
+    "price_unit": "per_ft_item",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 2,
+    "active": 1,
+    "sort": 20,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": "4, 6, 8, 10",
+    "only_styles": [
+     5
+    ]
+   },
+   {
+    "id": 38,
+    "name": "Coop Window (14\" x 21\")",
+    "description": "Small single-hung window with 2x2 grids top and bottom.",
+    "category": "windows",
+    "kind": "window",
+    "placement": "opening",
+    "swap_group": "window",
+    "width": 1.1666666666666667,
+    "height": 1.75,
+    "depth": 0.3,
+    "elevation": 3.6,
+    "price": 125,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 20,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": "2x2",
+    "grid_bottom": "2x2",
+    "length_choices": null,
+    "only_styles": [
+     5
+    ]
+   },
+   {
+    "id": 39,
+    "name": "9' x 7' Garage Door",
+    "description": "Steel sectional overhead door with raised short panels and an aluminium threshold. Uninsulated.",
+    "category": "doors",
+    "kind": "door_garage",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 9,
+    "height": 7,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 1150,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 21,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "garage_panel": "standard",
+    "garage_windows": 0,
+    "insulated": 0,
+    "slanted_corners": 0,
+    "only_styles": null
+   },
+   {
+    "id": 40,
+    "name": "9' x 7' Insulated Garage Door",
+    "description": "Steel sectional overhead door with raised short panels and a foam-insulated core.",
+    "category": "doors",
+    "kind": "door_garage",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 9,
+    "height": 7,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 1450,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 22,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "garage_panel": "standard",
+    "garage_windows": 0,
+    "insulated": 1,
+    "slanted_corners": 0,
+    "only_styles": null
+   },
+   {
+    "id": 41,
+    "name": "9' x 7' Carriage House Garage Door",
+    "description": "Overhead door styled like carriage doors: grooved panels, a row of windows across the top, black strap hinges and handles. Uninsulated.",
+    "category": "doors",
+    "kind": "door_garage",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 9,
+    "height": 7,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 1495,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 23,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "garage_panel": "carriage",
+    "garage_windows": 1,
+    "insulated": 0,
+    "slanted_corners": 1,
+    "only_styles": null
+   },
+   {
+    "id": 42,
+    "name": "9' x 7' Insulated Carriage House Garage Door",
+    "description": "Carriage house overhead door with a foam-insulated core, windows across the top, black strap hinges and handles.",
+    "category": "doors",
+    "kind": "door_garage",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 9,
+    "height": 7,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 1795,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 24,
+    "gable_mode": "",
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "garage_panel": "carriage",
+    "garage_windows": 1,
+    "insulated": 1,
+    "slanted_corners": 1,
+    "only_styles": null
    }
   ],
   "settings": {
@@ -1696,7 +2347,7 @@
    "dealers": [
     {
      "id": "lot1",
-     "name": "Sample Lot \u2013 Main Street",
+     "name": "Sample Lot – Main Street",
      "address": "100 Main St",
      "city": "Example City",
      "state": "TN",
@@ -1707,7 +2358,7 @@
     },
     {
      "id": "lot2",
-     "name": "Sample Lot \u2013 Highway 45",
+     "name": "Sample Lot – Highway 45",
      "address": "2000 Hwy 45",
      "city": "Sample Town",
      "state": "TN",
@@ -1719,7 +2370,8 @@
    ],
    "zip_tiers": [],
    "customer_pdf": true,
-   "quote_terms": "Prices valid for 30 days. Delivery subject to level site and clear access. Final price confirmed at order."
+   "quote_terms": "Prices valid for 30 days. Delivery subject to level site and clear access. Final price confirmed at order.",
+   "customer_window_height": true
   }
  },
  "settings": {
@@ -1788,7 +2440,7 @@
   "dealers": [
    {
     "id": "lot1",
-    "name": "Sample Lot \u2013 Main Street",
+    "name": "Sample Lot – Main Street",
     "address": "100 Main St",
     "city": "Example City",
     "state": "TN",
@@ -1799,7 +2451,7 @@
    },
    {
     "id": "lot2",
-    "name": "Sample Lot \u2013 Highway 45",
+    "name": "Sample Lot – Highway 45",
     "address": "2000 Hwy 45",
     "city": "Sample Town",
     "state": "TN",
@@ -1820,6 +2472,7 @@
    "window": true
   },
   "downgrade_credit": true,
-  "remove_credit": true
+  "remove_credit": true,
+  "customer_window_height": true
  }
 }

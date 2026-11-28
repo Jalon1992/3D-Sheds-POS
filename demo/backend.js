@@ -11,14 +11,32 @@ import { MODULES, normalizeModules } from '../public/js/shared/modules.js';
 const KEY = 'shedbuilder-demo-v2';
 const PUBLIC = ['company_name', 'logo_url', 'brand_color', 'currency_symbol', 'tax_rate', 'tax_delivery', 'delivery_fee', 'show_prices',
   'success_message', 'consent_text', 'phone', 'website', 'privacy_url', 'require_phone', 'headline', 'thank_you_url', 'roofing',
-  'downgrade_credit', 'remove_credit', 'color_groups', 'pricing_mode', 'price_tiers', 'default_tier', 'dealers', 'zip_tiers', 'customer_pdf', 'quote_terms'];
+  'downgrade_credit', 'remove_credit', 'color_groups', 'pricing_mode', 'price_tiers', 'default_tier', 'dealers', 'zip_tiers', 'customer_pdf', 'quote_terms', 'customer_window_height'];
 const JSONISH = { styles: ['standard_options', 'default_colors', 'roof_choices', 'available_options'], webhooks: ['events', 'headers'] };
 
 // ---- storage -----------------------------------------------------------------
 let db = null;
+const CATALOG_VERSION = 4;
 function load() {
-  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch { /* storage unavailable */ }
+  try { const raw = localStorage.getItem(KEY); if (raw) return upgrade(JSON.parse(raw)); } catch { /* storage unavailable */ }
   return fresh();
+}
+// A browser that opened an older demo keeps its saved catalog: bring the stock doors/shelves up to date
+// (new door models, the 36" right-half doors, double shelves) without losing the visitor's own edits or quotes.
+function upgrade(d) {
+  if ((d.catalogVersion || 0) >= CATALOG_VERSION) return d;
+  const OLD_KINDS = { door_double: 'door_panel_double', door_single: 'door_panel', door_carriage: 'door_carriage_right' };
+  for (const so of seed.catalog.options) {
+    const cur = d.options.find(o => o.id === so.id);
+    if (!cur) { if (!d.options.some(o => o.kind === so.kind && o.name === so.name)) d.options.push(structuredClone(so)); continue; }
+    if (cur.kind !== so.kind && OLD_KINDS[cur.kind] === so.kind) Object.assign(cur, { kind: so.kind, name: so.name, description: so.description, height: so.height });
+    for (const k of ['length_choices', 'price_unit', 'grid_top', 'grid_bottom', 'gable_mode']) if (cur[k] === undefined && so[k] !== undefined && cur.kind === so.kind) cur[k] = so[k];
+  }
+  for (const [k, v] of Object.entries(seed.settings)) if (d.settings[k] === undefined) d.settings[k] = structuredClone(v);
+  // v4: double shelves stand on the floor (top at 36")
+  for (const x of d.options) if (x.kind === 'shelf_double' && x.elevation === 2.5 && x.height === 2.5) { const so = seed.catalog.options.find(z => z.kind === 'shelf_double'); Object.assign(x, { elevation: so.elevation, height: so.height, description: so.description }); }
+  d.catalogVersion = CATALOG_VERSION;
+  db = d; save(); return d;
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* full or blocked: keep in memory */ } }
 function fresh() {
@@ -33,7 +51,7 @@ function fresh() {
       { id: 3, email: 'sales@example.com', name: 'Sam Sales', role: 'sales', created_at: now() },
       { id: 4, email: 'driver@example.com', name: 'Dee Delivery', role: 'delivery', created_at: now() },
     ],
-    seq: 1000,
+    seq: 1000, catalogVersion: CATALOG_VERSION,
   };
   db = d; for (const fn of hooks.fresh) fn(d); sampleQuotes(); return d;
 }
@@ -102,6 +120,9 @@ setModuleSource(demoMods);
 const meOut = () => ({ ...currentUser(), permissions: permissionsFor(currentUser()), modules: demoMods(), can_manage_modules: (currentUser().role || 'admin') === 'admin' });
 on('GET', /^\/api\/auth\/me$/, () => (loggedOut() ? err('Not logged in', 401) : json(meOut())));
 on('POST', /^\/api\/auth\/login$/, () => { try { sessionStorage.removeItem(KEY + '-out'); } catch { /* */ } return json(meOut()); });
+// System & backups: the demo lives in your browser, so there's nothing to back up
+on('GET', /^\/api\/admin\/system$/, () => json({ version: { version: 'demo', commit: null, branch: null, started_at: new Date().toISOString() }, schema: 2, schema_code: 2, backups: [], last: null, pre_update: null, offsite: { on: false }, schedule: 'off in the demo (everything stays in this browser)', dir: '' }));
+on('POST', /^\/api\/admin\/system\/backup$/, () => err('The demo keeps everything in your browser, so there is nothing to back up here. On a real install this makes a full backup.', 400));
 on('GET', /^\/api\/admin\/modules$/, () => json({ modules: demoMods(), list: MODULES, can_manage: (currentUser().role || 'admin') === 'admin', developer_login: false }));
 on('PUT', /^\/api\/admin\/modules$/, (m, b) => { if ((currentUser().role || 'admin') !== 'admin') return err('Only the developer login can change modules.', 403); db.settings.modules = normalizeModules(b || {}, demoMods()); save(); return json({ modules: db.settings.modules }); });
 on('POST', /^\/api\/auth\/logout$/, () => { try { sessionStorage.setItem(KEY + '-out', '1'); } catch { /* */ } return json({ ok: true }); });
@@ -114,7 +135,10 @@ const pricesPublic = () => db.settings.show_prices !== false;
 on('GET', /^\/api\/v1\/catalog$/, () => { const v = dealerViewer(); if (v) return json({ ...catalog(false), viewer: { ...v, modules: demoMods() } }); return json(pricesPublic() ? catalog(false) : stripPrices(catalog(false))); });
 on('GET', /^\/api\/admin\/catalog$/, () => json(catalog(true)));
 on('GET', /^\/api\/admin\/settings$/, () => json({ ...db.settings, ghl_token: db.settings.ghl_token ? '••••••••' + String(db.settings.ghl_token).slice(-4) : '' }));
-on('PUT', /^\/api\/admin\/settings$/, (m, b) => { delete b.modules; if (typeof b.ghl_token === 'string' && b.ghl_token.startsWith('••••')) delete b.ghl_token; Object.assign(db.settings, b); save(); return json({ ok: true }); });
+// on/off settings are always true/false (the admin form sends 1/0; "!== false" checks need a real false) — as on the server
+const BOOL_SETTINGS = ['show_prices', 'customer_pdf', 'customer_window_height', 'require_phone', 'tax_delivery', 'downgrade_credit', 'remove_credit', 'ghl_enabled', 'ghl_add_note', 'ghl_send_pdf', 'ghl_send_updates', 'send_signed_copy', 'notify_on_signed', 'notify_each_signer', 'append_drawings', 'initial_drawings', 'smtp_secure'];
+const toBool = v => !(v === false || v === 0 || v === null || v === '' || v === '0' || v === 'false' || v === 'off' || v === 'no');
+on('PUT', /^\/api\/admin\/settings$/, (m, b) => { delete b.modules; if (typeof b.ghl_token === 'string' && b.ghl_token.startsWith('••••')) delete b.ghl_token; for (const k of BOOL_SETTINGS) if (k in b) b[k] = toBool(b[k]); Object.assign(db.settings, b); save(); return json({ ok: true }); });
 
 on('POST', /^\/api\/v1\/price$/, (m, b) => { if (!pricesPublic() && !dealerViewer()) return err('Prices are not shown publicly.', 403); try { const cat = catalog(false); const p = priceConfig(cat, sanitizeConfig(cat, b)); delete p.style; return json(p); } catch (e) { return err(e.message); } });
 on('GET', /^\/api\/v1\/shared\/([a-f0-9]+)$/, m => { const q = db.quotes.find(x => x.token === m[1]); return q ? json({ number: q.number, config: q.config, ...(pricesPublic() || dealerViewer() ? { total: q.total } : {}) }) : err('Not found', 404); });
@@ -179,6 +203,19 @@ on('POST', /^\/api\/admin\/duplicate\/(styles|options|colors)\/(\d+)$/, m => {
   if (m[1] === 'styles') db.sizes.filter(z => z.style_id === src.id).forEach(z => db.sizes.push({ ...z, id: nextId(), style_id: copy.id }));
   save(); return json({ id: copy.id });
 });
+// Combine duplicate paints (same as the server): same name + hex -> one paint used in all those places
+on('POST', /^\/api\/admin\/colors\/combine$/, () => {
+  const cats = ['siding', 'trim', 'door', 'window'], uses = c => (Array.isArray(c.uses) && c.uses.length ? c.uses : [c.category]);
+  const groups = new Map();
+  for (const c of [...db.colors].sort((a, b) => a.id - b.id)) { const u = uses(c); if (!u.every(x => cats.includes(x))) continue; const k = String(c.name).trim().toLowerCase() + '|' + String(c.hex).toLowerCase(); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+  const remap = new Map(); let paints = 0;
+  for (const g of groups.values()) { if (g.length < 2) continue; paints++; g[0].uses = [...new Set(g.flatMap(uses))].sort((a, b) => cats.indexOf(a) - cats.indexOf(b)); for (const c of g.slice(1)) remap.set(c.id, g[0].id); }
+  db.colors = db.colors.filter(c => !remap.has(c.id));
+  const fix = o => { for (const k of Object.keys(o || {})) if (remap.has(Number(o[k]))) o[k] = remap.get(Number(o[k])); };
+  for (const st of db.styles) fix(st.default_colors);
+  for (const q of db.quotes || []) fix(q.config?.colors);
+  save(); return json({ combined: remap.size, paints });
+});
 on('POST', /^\/api\/v1\/webhooks\/(\d+)\/test$/, () => json({ ok: false, status: 0, response: 'Demo mode: webhooks are not sent. They work on your deployed app.' }));
 on('GET', /^\/api\/admin\/webhook-log$/, () => json(db.log));
 on('GET', /^\/api\/admin\/events$/, () => json(['quote.created', 'quote.updated', 'quote.status_changed', 'test']));
@@ -211,6 +248,7 @@ let ready = Promise.resolve();
 export const setReady = p => { ready = p; };
 export const api = { on, json, err, save, nextId, now, tok, catalog, fmt, currentUser, get db() { return db; }, KEY };
 db = load();
+for (const k of BOOL_SETTINGS) if (db.settings?.[k] !== undefined) db.settings[k] = toBool(db.settings[k]);   // repair demos saved with 1/0
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, opts = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url, location.href);

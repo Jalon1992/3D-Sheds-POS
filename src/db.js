@@ -1,12 +1,36 @@
 // SQLite storage using Node's built-in node:sqlite (no native build step needed).
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { mkdirSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { APP_VERSION } from './version.js';
+import { applyPendingRestore } from './restore-apply.js';
 
 const DB_PATH = process.env.DB_PATH || './data/shedbuilder.db';
 mkdirSync(dirname(DB_PATH), { recursive: true });
+// a backup uploaded on System & backups is swapped in here, before the database opens (then migrations bring it up to date)
+export const RESTORED = applyPendingRestore(DB_PATH);
+const existed = existsSync(DB_PATH);
 export const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+export const BACKUP_DIR = process.env.BACKUP_DIR || join(dirname(DB_PATH), 'backups');
+
+// ---- Backup before an update: when this install starts on a different version than last time, copy the
+// database BEFORE any table changes run, so an update can always be undone with the data as it was.
+export const PRE_UPDATE = { file: null, from: null };
+if (existed && process.env.BACKUP_DISABLED !== '1') {
+  try {
+    const raw = db.prepare("SELECT value FROM settings WHERE key = '_app_version'").get()?.value;
+    const prev = raw ? JSON.parse(raw) : null;
+    if (prev !== APP_VERSION.id) {
+      mkdirSync(BACKUP_DIR, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const f = join(BACKUP_DIR, `pre-update-${stamp}-from-${String(prev || 'unknown').replace(/[^\w.+-]/g, '_')}.db`);
+      db.exec(`VACUUM INTO '${f.replace(/'/g, "''")}'`);
+      Object.assign(PRE_UPDATE, { file: f, from: prev || 'unknown' });
+      console.log(`  Backed up the database before updating (${prev || 'unknown'} → ${APP_VERSION.id}): ${f}`);
+    }
+  } catch (e) { if (!/no such table/.test(e.message)) console.warn('  ⚠  Pre-update backup failed:', e.message); }
+}
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
@@ -191,6 +215,22 @@ for (const sql of [
   'ALTER TABLE styles ADD COLUMN rake_tail TEXT',
   'ALTER TABLE sizes ADD COLUMN hip_len REAL',
   'ALTER TABLE sizes ADD COLUMN upper_len REAL',
+  'ALTER TABLE styles ADD COLUMN skid_count INTEGER',                // skids under the floor; null = automatic (about one per 4 ft of width)
+  'ALTER TABLE styles ADD COLUMN skid_spacing REAL',                 // centre-to-centre, inches; null = spread edge to edge
+  'ALTER TABLE sizes ADD COLUMN skid_count INTEGER',                 // per-size overrides of the two above
+  'ALTER TABLE sizes ADD COLUMN skid_spacing REAL',
+  'ALTER TABLE styles ADD COLUMN skid_size TEXT',                    // '4x4' | '4x6' | '6x6'; null = 4x4
+  'ALTER TABLE sizes ADD COLUMN skid_size TEXT',                     // per-size override
+  'ALTER TABLE options ADD COLUMN garage_panel TEXT',                // garage doors: 'standard' (raised panels) | 'carriage' (carriage house)
+  'ALTER TABLE options ADD COLUMN garage_windows INTEGER',           // garage doors: windows across the top section
+  'ALTER TABLE options ADD COLUMN insulated INTEGER',                // garage doors: insulated (shown to customers, priced on the option)
+  'ALTER TABLE colors ADD COLUMN uses TEXT',
+  'ALTER TABLE options ADD COLUMN trim_frame INTEGER',
+  'ALTER TABLE options ADD COLUMN door_color_mode TEXT',             // '' follows the building's door color, 'fixed', 'custom'
+  'ALTER TABLE options ADD COLUMN door_color_id INTEGER',            // fixed: always this color
+  'ALTER TABLE options ADD COLUMN door_colors TEXT',                 // custom: JSON list of color ids customers can pick (empty = all door colors)               // door: stiles, rails and braces in the trim color                         // JSON: where a paint is offered (siding, trim, door, window, roof)
+  'ALTER TABLE options ADD COLUMN no_corner_trim INTEGER',           // egg (nest) box built without the white corner boards
+  'ALTER TABLE options ADD COLUMN slanted_corners INTEGER',          // doors: trim with slanted (45°) top corners
   'ALTER TABLE options ADD COLUMN package_items TEXT',
   'ALTER TABLE options ADD COLUMN package_only INTEGER DEFAULT 0',
   'ALTER TABLE quotes ADD COLUMN contact_id INTEGER',
@@ -199,6 +239,10 @@ for (const sql of [
   'ALTER TABLE users ADD COLUMN notify_email INTEGER DEFAULT 0',
   'ALTER TABLE users ADD COLUMN active INTEGER DEFAULT 1',
   'ALTER TABLE users ADD COLUMN is_devops INTEGER DEFAULT 0',
+  'ALTER TABLE quotes ADD COLUMN pdf_file TEXT',
+  'ALTER TABLE quotes ADD COLUMN pdf_token TEXT',
+  'ALTER TABLE quotes ADD COLUMN ghl_pdf_url TEXT',
+  'ALTER TABLE users ADD COLUMN session_ver INTEGER DEFAULT 0',
   'ALTER TABLE contracts ADD COLUMN group_id INTEGER',
   'ALTER TABLE contracts ADD COLUMN revision INTEGER DEFAULT 1',
   'ALTER TABLE contracts ADD COLUMN superseded_by INTEGER',
@@ -206,10 +250,46 @@ for (const sql of [
   'ALTER TABLE contracts ADD COLUMN prev_status TEXT',
   'ALTER TABLE contracts ADD COLUMN change_note TEXT',
   "ALTER TABLE contracts ADD COLUMN payload TEXT DEFAULT '{}'",
+  'ALTER TABLE options ADD COLUMN grid_top TEXT',
+  'ALTER TABLE options ADD COLUMN grid_bottom TEXT',
+  'ALTER TABLE options ADD COLUMN length_choices TEXT',
+  'ALTER TABLE options ADD COLUMN only_styles TEXT',                 // JSON list of style ids; null = every style
+  'ALTER TABLE styles ADD COLUMN overhang_right REAL',               // deeper eave on the second (right) side; null = same as overhang
 ]) { try { db.exec(sql); } catch { /* column already exists */ } }
 
+// One-time data fixes for existing databases
+try {
+  if (!db.prepare("SELECT 1 FROM settings WHERE key = 'migr_flat_window_trim'").get()) {
+    // windows now have a flat bottom casing (no sill) - drop the default flower box so it sits under the trim
+    db.prepare("UPDATE options SET elevation = 2.4 WHERE kind = 'flowerbox' AND elevation = 2.7").run();
+    db.prepare("INSERT INTO settings (key, value) VALUES ('migr_flat_window_trim', 'true')").run();
+  }
+} catch { /* settings table not ready */ }
+// (catalog upgrades for older databases - new doors / shelves - live in seed.js upgradeCatalog())
+
+// ---- Numbered migrations (tracked with PRAGMA user_version). The list above is for simple "add a column"
+// changes and is re-checked on every start; anything else (moving data, new indexes, backfills) goes here,
+// runs exactly once, in order, inside a transaction.
+// RULES so an update can be undone by redeploying the previous version:
+//   · only ADD tables/columns/indexes — never rename or drop a column, never change what an existing one means;
+//   · new columns need a default (or allow NULL) so older code that doesn't know them keeps working.
+const MIGRATIONS = [
+  /* 1 */ () => db.exec('CREATE INDEX IF NOT EXISTS idx_quotes_created ON quotes(created_at)'),
+  /* 2 */ () => db.exec('CREATE INDEX IF NOT EXISTS idx_quotes_contact ON quotes(contact_id)'),
+];
+export const SCHEMA_VERSION = MIGRATIONS.length;
+const dbVersion = () => db.prepare('PRAGMA user_version').get().user_version;
+for (let v = dbVersion(); v < MIGRATIONS.length; v++) {
+  db.exec('BEGIN');
+  try { MIGRATIONS[v](); db.exec(`PRAGMA user_version = ${v + 1}`); db.exec('COMMIT'); }
+  catch (e) { db.exec('ROLLBACK'); console.error(`  ✖  Database migration ${v + 1} failed:`, e.message); throw e; }
+}
+export const DB_SCHEMA = dbVersion();
+// Running older code on a newer database (after an undo) is fine as long as the rules above were followed.
+if (DB_SCHEMA > SCHEMA_VERSION) console.warn(`  ⚠  This database (schema ${DB_SCHEMA}) is newer than this version of the app (schema ${SCHEMA_VERSION}). That's expected right after undoing an update.`);
+
 // ---- JSON column helpers -----------------------------------------------------
-export const JSON_COLS = new Set(['standard_options', 'default_colors', 'roof_choices', 'available_options', 'package_items', 'roofing', 'price_tiers', 'dealers', 'zip_tiers', 'events', 'headers', 'config', 'pricing', 'utm',
+export const JSON_COLS = new Set(['uses', 'door_colors', 'standard_options', 'default_colors', 'roof_choices', 'available_options', 'only_styles', 'package_items', 'roofing', 'price_tiers', 'dealers', 'zip_tiers', 'events', 'headers', 'config', 'pricing', 'utm',
   'tags', 'stages', 'pages', 'fields', 'data', 'values_json', 'roles', 'read_by', 'payload']);
 
 export function parseRow(row) {
@@ -225,14 +305,23 @@ export const get = (sql, ...p) => parseRow(db.prepare(sql).get(...p));
 export const run = (sql, ...p) => db.prepare(sql).run(...p);
 
 // ---- Settings ---------------------------------------------------------------
+/** On/off settings. The admin form saves tick boxes as 1/0, but much of the app tests "!== false" (on unless
+ *  turned off), so a stored 0 counted as ON: e.g. "Show prices to customers" unticked still showed prices.
+ *  These are always true/false: normalised when read (fixes values already saved as 0/1) and when saved. */
+export const BOOL_SETTINGS = new Set(['show_prices', 'customer_pdf', 'customer_window_height', 'require_phone', 'tax_delivery',
+  'downgrade_credit', 'remove_credit', 'ghl_enabled', 'ghl_add_note', 'ghl_send_pdf', 'ghl_send_updates', 'send_signed_copy',
+  'notify_on_signed', 'notify_each_signer', 'append_drawings', 'initial_drawings', 'smtp_secure']);
+export const toBool = v => !(v === false || v === 0 || v === null || v === '' || v === '0' || v === 'false' || v === 'off' || v === 'no');
 export function getSettings() {
   const out = {};
   for (const r of db.prepare('SELECT key, value FROM settings').all()) {
     try { out[r.key] = JSON.parse(r.value); } catch { out[r.key] = r.value; }
+    if (BOOL_SETTINGS.has(r.key) && out[r.key] !== undefined) out[r.key] = toBool(out[r.key]);
   }
   return out;
 }
 export function setSettings(obj) {
+  obj = { ...obj }; for (const k of Object.keys(obj)) if (BOOL_SETTINGS.has(k) && obj[k] !== undefined) obj[k] = toBool(obj[k]);
   const st = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
   for (const [k, v] of Object.entries(obj)) st.run(k, JSON.stringify(v));
 }
@@ -241,7 +330,7 @@ export function setSettings(obj) {
 export const PUBLIC_SETTINGS = ['company_name', 'logo_url', 'brand_color', 'currency_symbol', 'tax_rate', 'tax_delivery',
   'delivery_fee', 'show_prices', 'success_message', 'consent_text', 'phone', 'website', 'privacy_url', 'require_phone',
   'headline', 'thank_you_url', 'roofing', 'downgrade_credit', 'remove_credit', 'color_groups',
-  'pricing_mode', 'price_tiers', 'default_tier', 'dealers', 'zip_tiers', 'customer_pdf', 'quote_terms'];
+  'pricing_mode', 'price_tiers', 'default_tier', 'dealers', 'zip_tiers', 'customer_pdf', 'quote_terms', 'customer_window_height'];
 
 // ---- Catalog (what the configurator needs) ----------------------------------
 export function getCatalog({ includeInactive = false } = {}) {

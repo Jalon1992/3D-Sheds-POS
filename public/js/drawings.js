@@ -1,7 +1,7 @@
 // Drawing package: one PDF per quote with a 3D cover + spec sheet, the floor plan and all four elevations.
 // Uses jsPDF + svg2pdf (loaded as /vendor/pdf/*.umd.min.js → window.jspdf).
 import { ShedScene } from './shed3d.js';
-import { floorPlanSVG } from './shared/floorplan.js';
+import { floorPlanSVG, skidNote } from './shared/floorplan.js';
 import { elevationSVG } from './shared/elevations.js';
 import { DRAWING_INITIALS_BOX } from './shared/contract.js';
 
@@ -98,7 +98,8 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
   doc.setTextColor(...INK); doc.setFont('helvetica', 'bold'); doc.setFontSize(15);
   doc.text(quote.shed.style, x, y + 10); y += 28;
   doc.setFontSize(10); doc.setFont('helvetica', 'normal');
-  const kv = [['Size', `${quote.shed.size} (${quote.shed.sq_ft} sq ft)`], ['Roofing', quote.shed.roofing || ''],
+  const st = catalog.styles.find(s => s.id === config.style_id), sz = st?.sizes.find(z => z.id === config.size_id);
+  const kv = [['Size', `${quote.shed.size} (${quote.shed.sq_ft} sq ft)`], ['Roofing', quote.shed.roofing || ''], ...(st && sz ? [['Skids', skidNote(st, sz)]] : []),
     ...Object.entries(quote.shed.colors || {}).map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]),
     ...(quote.dealer ? [['Dealer lot', quote.dealer.name]] : []),
     ['Customer', meta.customer], ['Delivery', [quote.customer?.address, quote.customer?.city, quote.customer?.state, quote.customer?.zip].filter(Boolean).join(', ')]];
@@ -110,7 +111,7 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
   y += 8; doc.setFont('helvetica', 'bold'); doc.text('Options', x, y); y += 14; doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
   for (const o of quote.options || []) {
     if (y > area.y + area.h - 10) { doc.text('…', x, y); break; }
-    const lines = doc.splitTextToSize(`• ${o.name}${o.wall ? ` — ${o.wall} wall` : ''}${o.note === 'Standard' ? ' (standard)' : ''}`, colW);
+    const lines = doc.splitTextToSize(`• ${o.name}${o.wall ? ` — ${o.wall} wall` : ''}${o.detail ? ` (${o.detail})` : ''}${o.note === 'Standard' ? ' (standard)' : ''}`, colW);
     doc.text(lines, x, y); y += 11.5 * lines.length;
   }
   if (withPricing && quote.pricing) {
@@ -152,7 +153,7 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
       const name = doc.splitTextToSize(String(l.label), colNote - area.x - 14);
       doc.text(name, area.x + 6, py);
       doc.setTextColor(...MUTED); doc.setFontSize(9);
-      const det = [l.note, l.wall ? `${l.wall} wall` : ''].filter(Boolean).join(' · ');
+      const det = [l.note, l.wall ? `${l.wall} wall` : '', l.detail].filter(Boolean).join(' · ');
       if (det) doc.text(doc.splitTextToSize(det, colAmt - colNote - 80), colNote, py);
       doc.setFontSize(10); doc.setTextColor(...(l.amount < 0 ? [6, 118, 71] : INK));
       doc.text(l.note === 'Standard' ? 'Included' : money(l.amount), colAmt - 6, py, { align: 'right' });

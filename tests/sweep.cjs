@@ -81,7 +81,7 @@ class C { constructor() { this.cookie = ''; } async r(m, u, b, raw) { const f = 
   const ids = { contact: contact.id, contract: k.id, template: tpl.id, quote: q.id };
   const order = (await A.r('GET', '/api/crm/orders')).d.data[0];
   const ROUTES = {
-    admin: ['dashboard', 'crm', `crm/contacts/${ids.contact}`, 'conversations', `conversations/${ids.contact}`, 'pipeline', 'tasks', 'pos', `pos/contracts/${ids.contract}`, `pos/new?quote=${ids.quote}`, `pos/revise/${k2.id}`, 'templates', `templates/${ids.template}`, 'pos-settings', 'pos/templates', 'pos/settings', 'quotes', `quotes/${ids.quote}`, 'orders', 'orders?view=schedule', 'styles', 'colors', 'pricing', 'options', 'integrations', 'messaging', 'settings', 'configurator-settings', 'modules', 'account'],
+    admin: ['dashboard', 'crm', `crm/contacts/${ids.contact}`, 'conversations', `conversations/${ids.contact}`, 'pipeline', 'tasks', 'pos', `pos/contracts/${ids.contract}`, `pos/new?quote=${ids.quote}`, `pos/revise/${k2.id}`, 'templates', `templates/${ids.template}`, 'pos-settings', 'pos/templates', 'pos/settings', 'quotes', `quotes/${ids.quote}`, 'orders', 'orders?view=schedule', 'styles', 'colors', 'pricing', 'options', 'integrations', 'messaging', 'settings', 'configurator-settings', 'modules', 'system', 'account'],
     sales: ['crm', `crm/contacts/${ids.contact}`, 'conversations', 'pipeline', 'tasks', 'pos', `pos/contracts/${ids.contract}`, `pos/revise/${k2.id}`, 'templates', 'quotes', 'orders', 'account', 'dashboard', 'messaging', 'pos-settings', 'configurator-settings'],
     production: ['orders', 'quotes', 'account', 'crm', 'pos'],
     delivery: ['orders', 'orders?view=schedule', 'account', 'quotes', 'crm'],
@@ -92,7 +92,15 @@ class C { constructor() { this.cookie = ''; } async r(m, u, b, raw) { const f = 
     const page = await ctx.newPage(); const errs = [];
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_TUNNEL|fonts\.g/.test(m.text())) errs.push(m.text()); });
     page.on('dialog', d => d.dismiss());
-    await page.goto(B + '/admin/'); await page.fill('input[name=email]', login[role][0]); await page.fill('input[name=password]', login[role][1]); await page.click('button:has-text("Log in")'); await page.waitForSelector('#nav');
+    await page.goto(B + '/admin/'); await page.fill('input[name=email]', login[role][0]); await page.fill('input[name=password]', login[role][1]); await page.click('button:has-text("Log in")'); await page.waitForSelector('#nav', { state: 'attached' }); await page.waitForSelector('.side-brand');
+    if (vp === 'phone') { // phones: pages live behind the Menu button; it opens, lists this role's pages and closes when one is picked
+      ok(!(await page.isVisible('#nav')) && await page.isVisible('#menuBtn'), `${role}/phone: compact header with a Menu button`);
+      await page.click('#menuBtn'); await page.waitForTimeout(200);
+      const links = await page.$$eval('#nav a:not([hidden])', a => a.map(x => x.dataset.r));
+      ok(links.length > 0 && await page.isVisible('#nav a:not([hidden])'), `${role}/phone: menu lists ${links.join(', ')}`);
+      await page.click(`#nav a[data-r="${links.at(-1)}"]`); await page.waitForTimeout(500);
+      ok(!(await page.isVisible('#nav')) && (await page.evaluate(() => location.hash)).includes(links.at(-1)), `${role}/phone: picking a page opens it and closes the menu`);
+    }
     for (const r of routes) {
       await page.goto(B + '/admin/#/' + r); await page.waitForTimeout(r.startsWith('pos/templates/') || r.startsWith('pos/contracts/') ? 1800 : 700);
       const res = await page.evaluate(() => ({ xss: window.__xss || 0, over: document.documentElement.scrollWidth - window.innerWidth, err: document.querySelector('#main .card.err')?.textContent || '', title: document.querySelector('#main h1')?.textContent || '' }));
@@ -107,6 +115,45 @@ class C { constructor() { this.cookie = ''; } async r(m, u, b, raw) { const f = 
     }
     ok(!errs.length, `${role}/${vp}: no JavaScript errors${errs.length ? ' — ' + [...new Set(errs)].slice(0, 3).join(' | ') : ''}`);
     await ctx.close();
+  }
+  // ---- entry boxes: on every admin page and editor, at desktop, laptop, tablet (both ways) and phone sizes, no box is
+  // squeezed too small to type in, cut off by its container, or pushed off the screen with no way to scroll to it
+  const cramped = () => {
+    const bad = [], vis = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+    for (const el of document.querySelectorAll('input, select, textarea')) {
+      if (['checkbox', 'radio', 'hidden', 'file', 'range', 'color'].includes(el.type) || !vis(el)) continue;
+      const r = el.getBoundingClientRect(), name = (el.name || el.dataset.k || el.id || el.placeholder || el.type) + (el.closest('table') ? ' (table)' : '');
+      const min = el.tagName === 'SELECT' ? 56 : el.type === 'number' ? 52 : 60;
+      if (r.width < min) bad.push(`${name} only ${Math.round(r.width)}px wide`);
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowX)) break; if (!/(hidden|clip)/.test(cs.overflowX)) continue;
+        const pr = p.getBoundingClientRect(); if (r.right > pr.right + 2 || r.left < pr.left - 2) { bad.push(`${name} cut off`); break; }
+      }
+      if (r.right > innerWidth + 2) { let sc = false; for (let p = el.parentElement; p; p = p.parentElement) { const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowX) && p.scrollWidth > p.clientWidth) { sc = true; break; } } if (!sc) bad.push(`${name} off the screen`); }
+    }
+    return [...new Set(bad)];
+  };
+  const SIZES = { desktop: { viewport: { width: 1366, height: 900 } }, laptop: { viewport: { width: 1180, height: 820 } }, tablet: { viewport: { width: 1024, height: 768 }, hasTouch: true }, 'tablet portrait': { viewport: { width: 768, height: 1024 }, hasTouch: true }, phone: { ...devices['iPhone 13'] } };
+  const BOX_ROUTES = [...ROUTES.admin, 'pos/new'];
+  for (const [vp, opts] of Object.entries(SIZES)) {
+    const c2 = await browser.newContext(opts), pg = await c2.newPage(); pg.on('dialog', d => d.dismiss());
+    await pg.goto(B + '/admin/'); await pg.fill('input[name=email]', 'owner@test.com'); await pg.fill('input[name=password]', 'owner-pass-1'); await pg.click('button:has-text("Log in")'); await pg.waitForSelector('.side-brand');
+    const found = [];
+    for (const r of BOX_ROUTES) {
+      await pg.goto(B + '/admin/#/' + r); await pg.waitForTimeout(r.startsWith('pos/') || r.startsWith('templates/') ? 1500 : 600);
+      for (const b of await pg.evaluate(cramped)) found.push(`#/${r}: ${b}`);
+      const n = Math.min((await pg.$$('[data-edit]')).length, r === 'styles' ? 5 : 2);
+      for (let i = 0; i < n; i++) { // the editors on this page
+        await pg.goto(B + '/admin/#/' + r); await pg.waitForTimeout(500);
+        const e = (await pg.$$('[data-edit]'))[i]; if (!e) break;
+        await e.click({ force: true }).catch(() => {}); await pg.waitForTimeout(900);
+        const t = await pg.evaluate(() => document.querySelector('#modal[open] h2')?.textContent?.trim() || 'editor');
+        for (const b of await pg.evaluate(cramped)) found.push(`#/${r} "${t}": ${b}`);
+        await pg.keyboard.press('Escape');
+      }
+    }
+    ok(!found.length, `${vp}: every entry box on every admin page and editor is usable${found.length ? ' — ' + [...new Set(found)].slice(0, 6).join(' | ') : ''}`);
+    await c2.close();
   }
   // signing page with hostile data, on a phone
   const ctx = await browser.newContext({ ...devices['iPhone 13'] }); const sp = await ctx.newPage(); const serr = [];

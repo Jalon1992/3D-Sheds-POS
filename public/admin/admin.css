@@ -65,7 +65,8 @@ code { background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
 .card h2 { font-size: 16px; margin: 0 0 4px; }
 .card .muted, .muted { color: var(--ink-3); }
 .grid { display: grid; gap: 16px; }
-.g4 { grid-template-columns: repeat(4, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g2 { grid-template-columns: repeat(2, 1fr); }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } .g3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid > * { min-width: 0; }
 .stat .lbl { color: var(--ink-3); font-weight: 600; font-size: 12.5px; }
 .stat .val { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; }
 table.tbl { width: 100%; border-collapse: collapse; }
@@ -92,7 +93,8 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .scard .foot { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
 
 /* forms */
-.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+/* two columns, dropping to one when the form is too narrow for two usable boxes (e.g. a side card on a tablet) */
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(190px, calc(50% - 16px)), 1fr)); gap: 14px 16px; }
 .form .full { grid-column: 1 / -1; }
 .fld { display: grid; gap: 5px; align-content: start; }
 .fld > span { font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
@@ -112,6 +114,29 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .mini th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); text-align: left; padding: 4px 6px; font-weight: 700; }
 .mini td { padding: 4px 6px; }
 .mini input, .mini select { width: 100%; border: 1px solid #d6dcda; border-radius: 7px; padding: 6px 8px; background: #fff; }
+/* boxes in tables never squeeze below a usable size: the table scrolls sideways instead (with an edge shadow
+   showing there's more), and number boxes drop the spinner arrows so the digits get the room */
+.mini td { padding: 4px 4px; } .mini th { padding: 4px 4px; white-space: normal; }
+.mini input, .mini select { padding: 6px 7px; }
+.mini input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.mini input[type=number]::-webkit-inner-spin-button, .mini input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+:is(.mini, .tbl) input:not([type=checkbox]):not([type=radio]) { min-width: 60px; }
+:is(.mini, .tbl) select { min-width: 76px; }
+.tbl td input:not([type=checkbox]):not([type=radio]):not([type=number]) { min-width: 120px; }
+:is(.mini, .tbl) input[type=checkbox], :is(.mini, .tbl) input[type=radio] { width: auto; min-width: 0; }
+:is(.mini, .tbl) input[data-k=price], .mini input[name*=price] { min-width: 80px; }
+.mini input[data-k=skid_count] { min-width: 52px; }
+.tbl select[data-k=price_unit] { min-width: 140px; }
+.mini select[data-k=option_id] { min-width: 180px; }
+#sizesBox, #stdBox, .tscroll, .full:has(> table.mini), .card:has(> table.mini), .card:has(> table.tbl) { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+:is(#sizesBox, #stdBox, .tscroll, .full:has(> table.mini)) {
+  background: linear-gradient(to right, #fff 30%, rgba(255,255,255,0)) left / 28px 100% no-repeat local,
+              linear-gradient(to left, #fff 30%, rgba(255,255,255,0)) right / 28px 100% no-repeat local,
+              radial-gradient(farthest-side at 0 50%, rgba(29,38,36,.18), transparent) left / 12px 100% no-repeat scroll,
+              radial-gradient(farthest-side at 100% 50%, rgba(29,38,36,.18), transparent) right / 12px 100% no-repeat scroll;
+}
+:is(#sizesBox, #stdBox, .tscroll, .full:has(> table.mini))::-webkit-scrollbar { height: 10px; }
+:is(#sizesBox, #stdBox, .tscroll, .full:has(> table.mini))::-webkit-scrollbar-thumb { background: #c9d2cf; border-radius: 6px; }
 .upl { display: flex; gap: 8px; align-items: center; }
 .upl .fn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: 13px; border: 1px dashed #cdd5d2; border-radius: 8px; padding: 8px 10px; }
 
@@ -120,7 +145,9 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .modal.narrow { width: min(620px, 96vw); }
 .modal::backdrop { background: rgba(16,24,22,.45); }
 .m-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--line); }
-.m-head h2 { font-size: 18px; margin: 0; }
+.m-head h2 { font-size: 18px; margin: 0; min-width: 0; }
+.m-head .icon-btn { flex: none; margin-left: 10px; }
+@media (max-width: 960px) { .m-head .icon-btn { min-width: 44px; min-height: 44px; font-size: 22px; } }
 .m-body { padding: 20px 22px; overflow-y: auto; max-height: calc(94vh - 140px); }
 .m-foot { padding: 14px 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; background: #fafbfa; }
 .split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; }
@@ -155,10 +182,9 @@ pre.snip { background: #0f1715; color: #d3eadf; padding: 14px; border-radius: 10
 .toast.bad { background: var(--danger); }
 
 @media (max-width: 960px) {
+  .grid[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; } /* side-by-side panels stack */
   .app { flex-direction: column; }
-  .side { width: 100%; height: auto; position: static; }
-  .side nav { display: flex; overflow-x: auto; padding: 0 10px 10px; }
-  .side nav a { white-space: nowrap; } .nav-h, .side-foot { display: none; }
+  .side { width: 100%; height: auto; position: sticky; top: 0; z-index: 40; border-right: 0; border-bottom: 1px solid var(--line); }
   .main { padding: 18px 14px 50px; }
   .g4, .g3 { grid-template-columns: repeat(2, 1fr); } .g2, .split, .drawer, .form { grid-template-columns: 1fr; }
   .preview3d { position: relative; height: 300px; }
@@ -181,9 +207,19 @@ pre.snip { background: #0f1715; color: #d3eadf; padding: 14px; border-radius: 10
 
 /* ---- Phones & tablets ---- */
 @media (max-width: 960px) {
-  .side-brand { padding: 12px 14px 8px; }
-  .side-foot { display: flex !important; flex-wrap: wrap; gap: 8px; padding: 0 14px 10px; border-top: 0; }
-  .side-foot > * { flex: 1 1 auto; }
+  .side-brand { padding: 8px 10px 8px 14px; gap: 8px; }
+  /* phones & tablets: one compact bar; the pages live behind "Menu" */
+  .side nav, .side-foot { display: none !important; }
+  .side.open nav { display: block !important; max-height: calc(100dvh - 160px); overflow-y: auto; padding: 0 10px 6px; overscroll-behavior: contain; }
+  .side.open nav a { padding: 11px 10px; font-size: 15px; }
+  .side.open .nav-h { display: block; }
+  .side.open .side-foot { display: flex !important; flex-wrap: wrap; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .side.open .side-foot > .btn { flex: 1 1 auto; min-height: 42px; }
+  .side.open .side-foot #sideVer { flex-basis: 100%; }
+  .menu-btn { display: inline-flex !important; }
+  .bell { width: 42px; height: 42px; }
+  .wiz-sum { position: static !important; }
+  .toast { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; }
   .tbl { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .tbl-wrap { overflow-x: auto; }
   .modal { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; }
@@ -198,17 +234,19 @@ pre.snip { background: #0f1715; color: #d3eadf; padding: 14px; border-radius: 10
   .zipgrid { grid-template-columns: 1fr; }
 }
 @media (max-width: 960px), (pointer: coarse) {
-  input, select, textarea { font-size: 16px; }
+  /* under 16px, iPhones zoom the whole page when a field is tapped */
+  input, select, textarea { font-size: 16px !important; }
 }
 @media (pointer: coarse) {
   .icon-btn { min-width: 40px; min-height: 40px; }
   .btn.sm { min-height: 38px; }
+  .seg button, .tabs button, .chart-tabs button { min-height: 38px; }
+  select.kmove { min-height: 38px; }
+  .m-head .icon-btn, .drawer-x { min-width: 44px; min-height: 44px; }
 }
 @media (max-width: 960px) {
   .form, .split, .g2 { grid-template-columns: minmax(0, 1fr); }
   .form > *, .split > * { min-width: 0; }
-  #sizesBox, #stdBox, .full:has(> table.mini) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  table.mini { min-width: 100%; }
 }
 @media (max-width: 600px) {
   .g4, .g3 { grid-template-columns: minmax(0, 1fr); }
@@ -219,7 +257,13 @@ pre.snip { background: #0f1715; color: #d3eadf; padding: 14px; border-radius: 10
 .upl.drop { outline: 2px dashed var(--brand); outline-offset: 3px; border-radius: 8px; }
 
 /* ===== v2: notifications, CRM, point of sale, boards ===== */
-.side-brand { position: relative; }
+.side-brand { position: relative; min-width: 0; }
+#sideName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-brand > .pill, .side-brand > .logo-mark, .side-brand > .bell, .side-brand > .menu-btn { flex: none; }
+.wiz-sum { position: sticky; top: 12px; }
+.menu-btn { display: none; align-items: center; gap: 6px; min-height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.menu-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.side.open .menu-btn { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
 .bell { margin-left: auto; position: relative; border: 0; background: none; color: var(--ink-2); width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; }
 .bell:hover { background: var(--bg); }
 .bell #bellCount { position: absolute; top: 2px; right: 1px; background: var(--danger); color: #fff; border-radius: 999px; font-size: 10.5px; font-weight: 800; padding: 0 5px; line-height: 16px; min-width: 16px; text-align: center; }
