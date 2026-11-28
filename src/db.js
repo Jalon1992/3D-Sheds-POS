@@ -305,14 +305,23 @@ export const get = (sql, ...p) => parseRow(db.prepare(sql).get(...p));
 export const run = (sql, ...p) => db.prepare(sql).run(...p);
 
 // ---- Settings ---------------------------------------------------------------
+/** On/off settings. The admin form saves tick boxes as 1/0, but much of the app tests "!== false" (on unless
+ *  turned off), so a stored 0 counted as ON: e.g. "Show prices to customers" unticked still showed prices.
+ *  These are always true/false: normalised when read (fixes values already saved as 0/1) and when saved. */
+export const BOOL_SETTINGS = new Set(['show_prices', 'customer_pdf', 'customer_window_height', 'require_phone', 'tax_delivery',
+  'downgrade_credit', 'remove_credit', 'ghl_enabled', 'ghl_add_note', 'ghl_send_pdf', 'ghl_send_updates', 'send_signed_copy',
+  'notify_on_signed', 'notify_each_signer', 'append_drawings', 'initial_drawings', 'smtp_secure']);
+export const toBool = v => !(v === false || v === 0 || v === null || v === '' || v === '0' || v === 'false' || v === 'off' || v === 'no');
 export function getSettings() {
   const out = {};
   for (const r of db.prepare('SELECT key, value FROM settings').all()) {
     try { out[r.key] = JSON.parse(r.value); } catch { out[r.key] = r.value; }
+    if (BOOL_SETTINGS.has(r.key) && out[r.key] !== undefined) out[r.key] = toBool(out[r.key]);
   }
   return out;
 }
 export function setSettings(obj) {
+  obj = { ...obj }; for (const k of Object.keys(obj)) if (BOOL_SETTINGS.has(k) && obj[k] !== undefined) obj[k] = toBool(obj[k]);
   const st = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
   for (const [k, v] of Object.entries(obj)) st.run(k, JSON.stringify(v));
 }

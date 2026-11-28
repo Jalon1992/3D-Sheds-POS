@@ -923,3 +923,18 @@ test('door colors per door: follows the building, always one color, or customer 
   row = (await admin.get('/api/v1/options/' + door.id)).data; assert.equal(row.door_color_mode, null); assert.equal(row.door_colors, null);
   await admin.del('/api/v1/colors/' + red.id);
 });
+
+test('on/off settings saved as 0/1 by the admin form work: prices hidden from logged-out visitors, PDF off', async () => {
+  await admin.put('/api/admin/settings', { show_prices: 0, customer_pdf: 0 });
+  let cat = (await anon.get('/api/v1/catalog')).data;
+  assert.equal(cat.settings.show_prices, false); assert.equal(cat.settings.customer_pdf, false);
+  assert.ok(cat.styles.every(s => s.sizes.every(z => !z.price)), 'no prices sent to logged-out visitors');
+  assert.equal((await anon.post('/api/v1/price', { style_id: cat.styles[0].id, size_id: cat.styles[0].sizes[0].id, items: [] })).status, 403);
+  // a value already stored as 0 by an older version still counts as off
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(join(dir, 'db.sqlite')); db.prepare("UPDATE settings SET value = '0' WHERE key = 'show_prices'").run(); db.close();
+  cat = (await anon.get('/api/v1/catalog')).data; assert.equal(cat.settings.show_prices, false);
+  await admin.put('/api/admin/settings', { show_prices: 1, customer_pdf: 1 });
+  cat = (await anon.get('/api/v1/catalog')).data;
+  assert.equal(cat.settings.show_prices, true); assert.ok(cat.styles[0].sizes[0].price > 0, 'prices back on');
+});

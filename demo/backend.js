@@ -135,7 +135,10 @@ const pricesPublic = () => db.settings.show_prices !== false;
 on('GET', /^\/api\/v1\/catalog$/, () => { const v = dealerViewer(); if (v) return json({ ...catalog(false), viewer: { ...v, modules: demoMods() } }); return json(pricesPublic() ? catalog(false) : stripPrices(catalog(false))); });
 on('GET', /^\/api\/admin\/catalog$/, () => json(catalog(true)));
 on('GET', /^\/api\/admin\/settings$/, () => json({ ...db.settings, ghl_token: db.settings.ghl_token ? '••••••••' + String(db.settings.ghl_token).slice(-4) : '' }));
-on('PUT', /^\/api\/admin\/settings$/, (m, b) => { delete b.modules; if (typeof b.ghl_token === 'string' && b.ghl_token.startsWith('••••')) delete b.ghl_token; Object.assign(db.settings, b); save(); return json({ ok: true }); });
+// on/off settings are always true/false (the admin form sends 1/0; "!== false" checks need a real false) — as on the server
+const BOOL_SETTINGS = ['show_prices', 'customer_pdf', 'customer_window_height', 'require_phone', 'tax_delivery', 'downgrade_credit', 'remove_credit', 'ghl_enabled', 'ghl_add_note', 'ghl_send_pdf', 'ghl_send_updates', 'send_signed_copy', 'notify_on_signed', 'notify_each_signer', 'append_drawings', 'initial_drawings', 'smtp_secure'];
+const toBool = v => !(v === false || v === 0 || v === null || v === '' || v === '0' || v === 'false' || v === 'off' || v === 'no');
+on('PUT', /^\/api\/admin\/settings$/, (m, b) => { delete b.modules; if (typeof b.ghl_token === 'string' && b.ghl_token.startsWith('••••')) delete b.ghl_token; for (const k of BOOL_SETTINGS) if (k in b) b[k] = toBool(b[k]); Object.assign(db.settings, b); save(); return json({ ok: true }); });
 
 on('POST', /^\/api\/v1\/price$/, (m, b) => { if (!pricesPublic() && !dealerViewer()) return err('Prices are not shown publicly.', 403); try { const cat = catalog(false); const p = priceConfig(cat, sanitizeConfig(cat, b)); delete p.style; return json(p); } catch (e) { return err(e.message); } });
 on('GET', /^\/api\/v1\/shared\/([a-f0-9]+)$/, m => { const q = db.quotes.find(x => x.token === m[1]); return q ? json({ number: q.number, config: q.config, ...(pricesPublic() || dealerViewer() ? { total: q.total } : {}) }) : err('Not found', 404); });
@@ -245,6 +248,7 @@ let ready = Promise.resolve();
 export const setReady = p => { ready = p; };
 export const api = { on, json, err, save, nextId, now, tok, catalog, fmt, currentUser, get db() { return db; }, KEY };
 db = load();
+for (const k of BOOL_SETTINGS) if (db.settings?.[k] !== undefined) db.settings[k] = toBool(db.settings[k]);   // repair demos saved with 1/0
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, opts = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url, location.href);
