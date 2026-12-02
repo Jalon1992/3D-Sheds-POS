@@ -66,6 +66,14 @@
     "available_options": null,
     "gambrel_upper_len": null,
     "rake_tail": null,
+    "skid_count": null,
+    "skid_spacing": null,
+    "skid_size": null,
+    "overhang_right": null,
+    "porch_type": null,
+    "porch_depth": null,
+    "kennel_pens": null,
+    "kennel_fence": null,
     "sizes": [
      {
       "id": 1,
@@ -76,7 +84,12 @@
       "active": 1,
       "sort": 0,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 2,
@@ -87,7 +100,12 @@
       "active": 1,
       "sort": 1,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 3,
@@ -98,7 +116,12 @@
       "active": 1,
       "sort": 2,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 4,
@@ -109,7 +132,12 @@
       "active": 1,
       "sort": 3,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 5,
@@ -120,7 +148,12 @@
       "active": 1,
       "sort": 4,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 6,
@@ -131,7 +164,12 @@
       "active": 1,
       "sort": 5,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 7,
@@ -142,7 +180,12 @@
       "active": 1,
       "sort": 6,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 8,
@@ -153,7 +196,12 @@
       "active": 1,
       "sort": 7,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      }
     ]
    },
@@ -222,6 +270,14 @@
     "available_options": null,
     "gambrel_upper_len": null,
     "rake_tail": "level",
+    "skid_count": null,
+    "skid_spacing": null,
+    "skid_size": null,
+    "overhang_right": null,
+    "porch_type": null,
+    "porch_depth": null,
+    "kennel_pens": null,
+    "kennel_fence": null,
     "sizes": [
      {
       "id": 9,
@@ -232,7 +288,12 @@
       "active": 1,
       "sort": 0,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 10,
@@ -243,7 +304,12 @@
       "active": 1,
       "sort": 1,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 11,
@@ -254,7 +320,12 @@
       "active": 1,
       "sort": 2,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 12,
@@ -265,7 +336,12 @@
       "active": 1,
       "sort": 3,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 13,
@@ -276,7 +352,12 @@
       "active": 1,
       "sort": 4,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 14,
@@ -287,7 +368,12 @@
       "active": 1,
       "sort": 5,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 15,
@@ -298,7 +384,12 @@
       "active": 1,
       "sort": 6,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      }
     ]
    },
@@ -335,7 +426,7 @@
      "siding": 3,
      "trim": 10,
      "roof": 19,
-     "door": 34
+     "door": 35
     },
     "active": 1,
     "sort": 2,
@@ -357,6 +448,14 @@
     "available_options": null,
     "gambrel_upper_len": null,
     "rake_tail": null,
+    "skid_count": null,
+    "skid_spacing": null,
+    "skid_size": null,
+    "overhang_right": null,
+    "porch_type": null,
+    "porch_depth": null,
+    "kennel_pens": null,
+    "kennel_fence": null,
     "sizes": [
      {
       "id": 16,
@@ -367,7 +466,12 @@
       "active": 1,
       "sort": 0,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 17,
@@ -378,7 +482,12 @@
       "active": 1,
       "sort": 1,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 18,
@@ -389,7 +498,12 @@
       "active": 1,
       "sort": 2,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 19,
@@ -400,7 +514,12 @@
       "active": 1,
       "sort": 3,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 20,
@@ -411,7 +530,12 @@
       "active": 1,
       "sort": 4,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 21,
@@ -422,7 +546,12 @@
       "active": 1,
       "sort": 5,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      }
     ]
    },
@@ -486,6 +615,14 @@
     "available_options": null,
     "gambrel_upper_len": null,
     "rake_tail": null,
+    "skid_count": null,
+    "skid_spacing": null,
+    "skid_size": null,
+    "overhang_right": null,
+    "porch_type": null,
+    "porch_depth": null,
+    "kennel_pens": null,
+    "kennel_fence": null,
     "sizes": [
      {
       "id": 22,
@@ -496,7 +633,12 @@
       "active": 1,
       "sort": 0,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 23,
@@ -507,7 +649,12 @@
       "active": 1,
       "sort": 1,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 24,
@@ -518,7 +665,12 @@
       "active": 1,
       "sort": 2,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 25,
@@ -529,7 +681,12 @@
       "active": 1,
       "sort": 3,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 26,
@@ -540,7 +697,12 @@
       "active": 1,
       "sort": 4,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 27,
@@ -551,7 +713,12 @@
       "active": 1,
       "sort": 5,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      }
     ]
    },
@@ -579,19 +746,9 @@
       "offset": -0.6
      },
      {
-      "option_id": 38,
+      "option_id": 35,
       "wall": "right",
-      "offset": -2.3
-     },
-     {
-      "option_id": 38,
-      "wall": "right",
-      "offset": 0
-     },
-     {
-      "option_id": 38,
-      "wall": "right",
-      "offset": 2.3
+      "offset": -2.15
      },
      {
       "option_id": 35,
@@ -599,12 +756,22 @@
       "offset": 0
      },
      {
+      "option_id": 35,
+      "wall": "right",
+      "offset": 2.15
+     },
+     {
       "option_id": 36,
+      "wall": "right",
+      "offset": 0
+     },
+     {
+      "option_id": 37,
       "wall": "back",
       "offset": 1.2
      },
      {
-      "option_id": 37,
+      "option_id": 38,
       "wall": "left",
       "offset": 0
      }
@@ -634,10 +801,10 @@
     "drip_edge_color": "roof",
     "available_options": [
      34,
-     38,
      35,
      36,
      37,
+     38,
      1,
      8,
      29,
@@ -650,7 +817,14 @@
     ],
     "gambrel_upper_len": null,
     "rake_tail": null,
+    "skid_count": null,
+    "skid_spacing": null,
+    "skid_size": null,
     "overhang_right": 1.5,
+    "porch_type": null,
+    "porch_depth": null,
+    "kennel_pens": null,
+    "kennel_fence": null,
     "sizes": [
      {
       "id": 28,
@@ -661,7 +835,12 @@
       "active": 1,
       "sort": 0,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 29,
@@ -672,7 +851,12 @@
       "active": 1,
       "sort": 1,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 30,
@@ -683,7 +867,12 @@
       "active": 1,
       "sort": 2,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 31,
@@ -694,7 +883,12 @@
       "active": 1,
       "sort": 3,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 32,
@@ -705,7 +899,12 @@
       "active": 1,
       "sort": 4,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
      },
      {
       "id": 33,
@@ -716,7 +915,505 @@
       "active": 1,
       "sort": 5,
       "hip_len": null,
-      "upper_len": null
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
+     }
+    ]
+   },
+   {
+    "id": 6,
+    "name": "Cabin with Porch",
+    "description": "Gable cabin with a covered porch across the front: posts, beam and a deck under the roof.",
+    "image_url": null,
+    "roof_type": "gable",
+    "ridge_axis": "depth",
+    "wall_height": 7,
+    "roof_pitch": 6,
+    "overhang": 0.75,
+    "siding_type": "lp_smartside",
+    "roof_material": "metal",
+    "roof_choices": [
+     "shingle",
+     "metal"
+    ],
+    "gable_overhang": 0.5,
+    "standard_options": [
+     {
+      "option_id": 2,
+      "wall": "front",
+      "offset": 1.5
+     },
+     {
+      "option_id": 33,
+      "wall": "front",
+      "offset": -2.25
+     },
+     {
+      "option_id": 33,
+      "wall": "left",
+      "offset": 0
+     },
+     {
+      "option_id": 33,
+      "wall": "right",
+      "offset": 0
+     }
+    ],
+    "default_colors": {
+     "siding": 7,
+     "trim": 9,
+     "roof": 19,
+     "door": 31,
+     "window": 26
+    },
+    "active": 1,
+    "sort": 11,
+    "fascia_size": null,
+    "rake_size": null,
+    "corner_trim": null,
+    "casing_trim": null,
+    "roof_pitch_lower": null,
+    "gambrel_break": null,
+    "metal_rake_size": null,
+    "metal_rake_leg": null,
+    "trim_type": "lp",
+    "gambrel_lower_len": null,
+    "roof_pitch_back": null,
+    "roof_edge": "metal_rake",
+    "rake_cap_size": null,
+    "drip_edge_size": null,
+    "drip_edge_color": "roof",
+    "available_options": null,
+    "gambrel_upper_len": null,
+    "rake_tail": null,
+    "skid_count": null,
+    "skid_spacing": null,
+    "skid_size": null,
+    "overhang_right": null,
+    "porch_type": "porch",
+    "porch_depth": 4,
+    "kennel_pens": null,
+    "kennel_fence": null,
+    "sizes": [
+     {
+      "id": 34,
+      "style_id": 6,
+      "width": 10,
+      "depth": 12,
+      "price": 7720,
+      "active": 1,
+      "sort": 0,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
+     },
+     {
+      "id": 35,
+      "style_id": 6,
+      "width": 10,
+      "depth": 16,
+      "price": 9560,
+      "active": 1,
+      "sort": 1,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
+     },
+     {
+      "id": 36,
+      "style_id": 6,
+      "width": 12,
+      "depth": 16,
+      "price": 11030,
+      "active": 1,
+      "sort": 2,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
+     },
+     {
+      "id": 37,
+      "style_id": 6,
+      "width": 12,
+      "depth": 20,
+      "price": 13240,
+      "active": 1,
+      "sort": 3,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
+     },
+     {
+      "id": 38,
+      "style_id": 6,
+      "width": 12,
+      "depth": 24,
+      "price": 15450,
+      "active": 1,
+      "sort": 4,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": 6,
+      "kennel_pens": null
+     },
+     {
+      "id": 39,
+      "style_id": 6,
+      "width": 14,
+      "depth": 24,
+      "price": 17655,
+      "active": 1,
+      "sort": 5,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": 6,
+      "kennel_pens": null
+     }
+    ]
+   },
+   {
+    "id": 7,
+    "name": "Barn Cabin with Porch",
+    "description": "Lofted barn cabin (gambrel roof) with a covered porch on the front.",
+    "image_url": null,
+    "roof_type": "barn",
+    "ridge_axis": "depth",
+    "wall_height": 7,
+    "roof_pitch": 5,
+    "overhang": 0.6,
+    "siding_type": "lp_smartside",
+    "roof_material": "metal",
+    "roof_choices": [
+     "shingle",
+     "metal"
+    ],
+    "gable_overhang": 0.5,
+    "standard_options": [
+     {
+      "option_id": 31,
+      "wall": "front",
+      "offset": 2
+     },
+     {
+      "option_id": 33,
+      "wall": "front",
+      "offset": -1.5
+     },
+     {
+      "option_id": 33,
+      "wall": "left",
+      "offset": 0
+     }
+    ],
+    "default_colors": {
+     "siding": 6,
+     "trim": 11,
+     "roof": 21,
+     "door": 31,
+     "window": 26
+    },
+    "active": 1,
+    "sort": 12,
+    "fascia_size": null,
+    "rake_size": null,
+    "corner_trim": null,
+    "casing_trim": null,
+    "roof_pitch_lower": 18,
+    "gambrel_break": null,
+    "metal_rake_size": null,
+    "metal_rake_leg": null,
+    "trim_type": "lp",
+    "gambrel_lower_len": 3.25,
+    "roof_pitch_back": null,
+    "roof_edge": "metal_rake",
+    "rake_cap_size": null,
+    "drip_edge_size": null,
+    "drip_edge_color": "roof",
+    "available_options": null,
+    "gambrel_upper_len": null,
+    "rake_tail": "level",
+    "skid_count": null,
+    "skid_spacing": null,
+    "skid_size": null,
+    "overhang_right": null,
+    "porch_type": "porch",
+    "porch_depth": 4,
+    "kennel_pens": null,
+    "kennel_fence": null,
+    "sizes": [
+     {
+      "id": 40,
+      "style_id": 7,
+      "width": 10,
+      "depth": 16,
+      "price": 10600,
+      "active": 1,
+      "sort": 0,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
+     },
+     {
+      "id": 41,
+      "style_id": 7,
+      "width": 12,
+      "depth": 16,
+      "price": 12200,
+      "active": 1,
+      "sort": 1,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
+     },
+     {
+      "id": 42,
+      "style_id": 7,
+      "width": 12,
+      "depth": 20,
+      "price": 14600,
+      "active": 1,
+      "sort": 2,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
+     },
+     {
+      "id": 43,
+      "style_id": 7,
+      "width": 12,
+      "depth": 24,
+      "price": 17000,
+      "active": 1,
+      "sort": 3,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": 6,
+      "kennel_pens": null
+     },
+     {
+      "id": 44,
+      "style_id": 7,
+      "width": 14,
+      "depth": 24,
+      "price": 19400,
+      "active": 1,
+      "sort": 4,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": 6,
+      "kennel_pens": null
+     },
+     {
+      "id": 45,
+      "style_id": 7,
+      "width": 14,
+      "depth": 28,
+      "price": 22200,
+      "active": 1,
+      "sort": 5,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": 6,
+      "kennel_pens": null
+     }
+    ]
+   },
+   {
+    "id": 8,
+    "name": "Dog Kennel",
+    "description": "Insulated dog house with a covered run on the front: welded-wire pens with a gate each and a dog door into the building for each run.",
+    "image_url": null,
+    "roof_type": "gable",
+    "ridge_axis": "depth",
+    "wall_height": 7,
+    "roof_pitch": 5,
+    "overhang": 0.5,
+    "siding_type": "lp_smartside",
+    "roof_material": "metal",
+    "roof_choices": [
+     "shingle",
+     "metal"
+    ],
+    "gable_overhang": 0.4,
+    "standard_options": [
+     {
+      "option_id": 43,
+      "wall": "front",
+      "offset": 0
+     },
+     {
+      "option_id": 1,
+      "wall": "back",
+      "offset": 0
+     },
+     {
+      "option_id": 33,
+      "wall": "left",
+      "offset": -1
+     }
+    ],
+    "default_colors": {
+     "siding": 5,
+     "trim": 12,
+     "roof": 20,
+     "door": 32,
+     "window": 28
+    },
+    "active": 1,
+    "sort": 13,
+    "fascia_size": null,
+    "rake_size": null,
+    "corner_trim": null,
+    "casing_trim": null,
+    "roof_pitch_lower": null,
+    "gambrel_break": null,
+    "metal_rake_size": null,
+    "metal_rake_leg": null,
+    "trim_type": "lp",
+    "gambrel_lower_len": null,
+    "roof_pitch_back": null,
+    "roof_edge": "metal_rake",
+    "rake_cap_size": null,
+    "drip_edge_size": null,
+    "drip_edge_color": "roof",
+    "available_options": null,
+    "gambrel_upper_len": null,
+    "rake_tail": null,
+    "skid_count": null,
+    "skid_spacing": null,
+    "skid_size": null,
+    "overhang_right": null,
+    "porch_type": "kennel",
+    "porch_depth": 6,
+    "kennel_pens": null,
+    "kennel_fence": "wire",
+    "sizes": [
+     {
+      "id": 46,
+      "style_id": 8,
+      "width": 8,
+      "depth": 12,
+      "price": 6025,
+      "active": 1,
+      "sort": 0,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
+     },
+     {
+      "id": 47,
+      "style_id": 8,
+      "width": 8,
+      "depth": 16,
+      "price": 7430,
+      "active": 1,
+      "sort": 1,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": 8,
+      "kennel_pens": null
+     },
+     {
+      "id": 48,
+      "style_id": 8,
+      "width": 10,
+      "depth": 12,
+      "price": 7080,
+      "active": 1,
+      "sort": 2,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": null,
+      "kennel_pens": null
+     },
+     {
+      "id": 49,
+      "style_id": 8,
+      "width": 10,
+      "depth": 16,
+      "price": 8840,
+      "active": 1,
+      "sort": 3,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": 8,
+      "kennel_pens": null
+     },
+     {
+      "id": 50,
+      "style_id": 8,
+      "width": 12,
+      "depth": 16,
+      "price": 10250,
+      "active": 1,
+      "sort": 4,
+      "hip_len": null,
+      "upper_len": null,
+      "skid_count": null,
+      "skid_spacing": null,
+      "skid_size": null,
+      "porch_depth": 8,
+      "kennel_pens": null
      }
     ]
    }
@@ -730,37 +1427,52 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 30
+    "sort": 30,
+    "uses": null
    },
    {
     "id": 32,
+    "name": "Match Siding",
+    "hex": "#c2b49a",
+    "category": "door",
+    "material": null,
+    "price": 0,
+    "active": 1,
+    "sort": 31,
+    "uses": null
+   },
+   {
+    "id": 33,
     "name": "Black",
     "hex": "#1e1f20",
     "category": "door",
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 31
+    "sort": 32,
+    "uses": null
    },
    {
-    "id": 33,
+    "id": 34,
     "name": "Barn Red",
     "hex": "#8c2d22",
     "category": "door",
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 32
+    "sort": 33,
+    "uses": null
    },
    {
-    "id": 34,
+    "id": 35,
     "name": "Natural Wood",
     "hex": "#9a6a40",
     "category": "door",
     "material": null,
     "price": 95,
     "active": 1,
-    "sort": 33
+    "sort": 34,
+    "uses": null
    },
    {
     "id": 13,
@@ -770,7 +1482,8 @@
     "material": "shingle",
     "price": 0,
     "active": 1,
-    "sort": 12
+    "sort": 12,
+    "uses": null
    },
    {
     "id": 14,
@@ -780,7 +1493,8 @@
     "material": "shingle",
     "price": 0,
     "active": 1,
-    "sort": 13
+    "sort": 13,
+    "uses": null
    },
    {
     "id": 15,
@@ -790,7 +1504,8 @@
     "material": "shingle",
     "price": 0,
     "active": 1,
-    "sort": 14
+    "sort": 14,
+    "uses": null
    },
    {
     "id": 16,
@@ -800,7 +1515,8 @@
     "material": "shingle",
     "price": 0,
     "active": 1,
-    "sort": 15
+    "sort": 15,
+    "uses": null
    },
    {
     "id": 17,
@@ -810,7 +1526,8 @@
     "material": "shingle",
     "price": 0,
     "active": 1,
-    "sort": 16
+    "sort": 16,
+    "uses": null
    },
    {
     "id": 18,
@@ -820,7 +1537,8 @@
     "material": "metal",
     "price": 0,
     "active": 1,
-    "sort": 17
+    "sort": 17,
+    "uses": null
    },
    {
     "id": 19,
@@ -830,7 +1548,8 @@
     "material": "metal",
     "price": 0,
     "active": 1,
-    "sort": 18
+    "sort": 18,
+    "uses": null
    },
    {
     "id": 20,
@@ -840,7 +1559,8 @@
     "material": "metal",
     "price": 0,
     "active": 1,
-    "sort": 19
+    "sort": 19,
+    "uses": null
    },
    {
     "id": 21,
@@ -850,7 +1570,8 @@
     "material": "metal",
     "price": 0,
     "active": 1,
-    "sort": 20
+    "sort": 20,
+    "uses": null
    },
    {
     "id": 22,
@@ -860,7 +1581,8 @@
     "material": "metal",
     "price": 0,
     "active": 1,
-    "sort": 21
+    "sort": 21,
+    "uses": null
    },
    {
     "id": 23,
@@ -870,7 +1592,8 @@
     "material": "metal",
     "price": 0,
     "active": 1,
-    "sort": 22
+    "sort": 22,
+    "uses": null
    },
    {
     "id": 24,
@@ -880,7 +1603,8 @@
     "material": "metal",
     "price": 0,
     "active": 1,
-    "sort": 23
+    "sort": 23,
+    "uses": null
    },
    {
     "id": 25,
@@ -890,7 +1614,8 @@
     "material": "metal",
     "price": 0,
     "active": 1,
-    "sort": 24
+    "sort": 24,
+    "uses": null
    },
    {
     "id": 1,
@@ -900,7 +1625,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 0
+    "sort": 0,
+    "uses": null
    },
    {
     "id": 2,
@@ -910,7 +1636,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 1
+    "sort": 1,
+    "uses": null
    },
    {
     "id": 3,
@@ -920,7 +1647,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 2
+    "sort": 2,
+    "uses": null
    },
    {
     "id": 4,
@@ -930,7 +1658,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 3
+    "sort": 3,
+    "uses": null
    },
    {
     "id": 5,
@@ -940,7 +1669,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 4
+    "sort": 4,
+    "uses": null
    },
    {
     "id": 6,
@@ -950,7 +1680,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 5
+    "sort": 5,
+    "uses": null
    },
    {
     "id": 7,
@@ -960,7 +1691,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 6
+    "sort": 6,
+    "uses": null
    },
    {
     "id": 8,
@@ -970,7 +1702,8 @@
     "material": null,
     "price": 150,
     "active": 1,
-    "sort": 7
+    "sort": 7,
+    "uses": null
    },
    {
     "id": 9,
@@ -980,7 +1713,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 8
+    "sort": 8,
+    "uses": null
    },
    {
     "id": 10,
@@ -990,7 +1724,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 9
+    "sort": 9,
+    "uses": null
    },
    {
     "id": 11,
@@ -1000,7 +1735,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 10
+    "sort": 10,
+    "uses": null
    },
    {
     "id": 12,
@@ -1010,7 +1746,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 11
+    "sort": 11,
+    "uses": null
    },
    {
     "id": 26,
@@ -1020,7 +1757,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 25
+    "sort": 25,
+    "uses": null
    },
    {
     "id": 27,
@@ -1030,7 +1768,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 26
+    "sort": 26,
+    "uses": null
    },
    {
     "id": 28,
@@ -1040,7 +1779,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 27
+    "sort": 27,
+    "uses": null
    },
    {
     "id": 29,
@@ -1050,7 +1790,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 28
+    "sort": 28,
+    "uses": null
    },
    {
     "id": 30,
@@ -1060,20 +1801,8 @@
     "material": null,
     "price": 0,
     "active": 1,
-    "sort": 29
-   },
-   {
-    "id": 35,
-    "name": "Match Siding",
-    "hex": "#c2b49a",
-    "category": "door",
-    "material": null,
-    "price": 0,
-    "active": 1,
-    "sort": 30,
-    "uses": [
-     "door"
-    ]
+    "sort": 29,
+    "uses": null
    }
   ],
   "options": [
@@ -1098,11 +1827,21 @@
     "active": 1,
     "sort": 0,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 2,
@@ -1125,11 +1864,21 @@
     "active": 1,
     "sort": 1,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 3,
@@ -1152,11 +1901,21 @@
     "active": 1,
     "sort": 2,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 4,
@@ -1179,11 +1938,21 @@
     "active": 1,
     "sort": 3,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 5,
@@ -1206,11 +1975,21 @@
     "active": 1,
     "sort": 4,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 6,
@@ -1233,11 +2012,21 @@
     "active": 1,
     "sort": 5,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 7,
@@ -1260,11 +2049,21 @@
     "active": 1,
     "sort": 6,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 30,
@@ -1287,11 +2086,21 @@
     "active": 1,
     "sort": 7,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 31,
@@ -1314,11 +2123,208 @@
     "active": 1,
     "sort": 8,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
+   },
+   {
+    "id": 34,
+    "name": "30\" Coop Door",
+    "description": "Walk-in coop door: siding-coloured boards with a trim-coloured frame and black hinges.",
+    "category": "doors",
+    "kind": "door_coop",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 2.5,
+    "height": 5.5,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 225,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 20,
+    "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "only_styles": [
+     5
+    ]
+   },
+   {
+    "id": 39,
+    "name": "9' x 7' Garage Door",
+    "description": "Steel sectional overhead door with raised short panels and an aluminium threshold. Uninsulated.",
+    "category": "doors",
+    "kind": "door_garage",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 9,
+    "height": 7,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 1150,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 21,
+    "gable_mode": "",
+    "garage_panel": "standard",
+    "garage_windows": 0,
+    "insulated": 0,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": 0,
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "only_styles": null
+   },
+   {
+    "id": 40,
+    "name": "9' x 7' Insulated Garage Door",
+    "description": "Steel sectional overhead door with raised short panels and a foam-insulated core.",
+    "category": "doors",
+    "kind": "door_garage",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 9,
+    "height": 7,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 1450,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 22,
+    "gable_mode": "",
+    "garage_panel": "standard",
+    "garage_windows": 0,
+    "insulated": 1,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": 0,
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "only_styles": null
+   },
+   {
+    "id": 41,
+    "name": "9' x 7' Carriage House Garage Door",
+    "description": "Overhead door styled like carriage doors: grooved panels, a row of windows across the top, black strap hinges and handles. Uninsulated.",
+    "category": "doors",
+    "kind": "door_garage",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 9,
+    "height": 7,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 1495,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 23,
+    "gable_mode": "",
+    "garage_panel": "carriage",
+    "garage_windows": 1,
+    "insulated": 0,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": 1,
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "only_styles": null
+   },
+   {
+    "id": 42,
+    "name": "9' x 7' Insulated Carriage House Garage Door",
+    "description": "Carriage house overhead door with a foam-insulated core, windows across the top, black strap hinges and handles.",
+    "category": "doors",
+    "kind": "door_garage",
+    "placement": "opening",
+    "swap_group": "door",
+    "width": 9,
+    "height": 7,
+    "depth": 0.3,
+    "elevation": 0,
+    "price": 1795,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 24,
+    "gable_mode": "",
+    "garage_panel": "carriage",
+    "garage_windows": 1,
+    "insulated": 1,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": 1,
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 20,
@@ -1341,6 +2347,15 @@
     "active": 1,
     "sort": 0,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": [
      {
       "option_id": 27,
@@ -1370,7 +2385,8 @@
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 21,
@@ -1393,11 +2409,21 @@
     "active": 1,
     "sort": 1,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 22,
@@ -1420,11 +2446,21 @@
     "active": 1,
     "sort": 2,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 16,
@@ -1447,11 +2483,21 @@
     "active": 1,
     "sort": 4,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 27,
@@ -1474,11 +2520,21 @@
     "active": 1,
     "sort": 10,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 1,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 28,
@@ -1501,11 +2557,21 @@
     "active": 1,
     "sort": 11,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 12,
@@ -1528,11 +2594,21 @@
     "active": 1,
     "sort": 0,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 13,
@@ -1555,11 +2631,21 @@
     "active": 1,
     "sort": 1,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 14,
@@ -1582,11 +2668,21 @@
     "active": 1,
     "sort": 2,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 15,
@@ -1609,11 +2705,138 @@
     "active": 1,
     "sort": 3,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
+   },
+   {
+    "id": 36,
+    "name": "Outside Nest Box",
+    "description": "Nest box on the outside wall with a hinged lid, so you can collect eggs without going in. About one nest per foot. White corner boards are optional.",
+    "category": "exterior",
+    "kind": "nest_box",
+    "placement": "opening",
+    "swap_group": null,
+    "width": 6,
+    "height": 1,
+    "depth": 1.3333333333333333,
+    "elevation": 1.4,
+    "price": 55,
+    "price_unit": "per_ft_item",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 2,
+    "active": 1,
+    "sort": 20,
+    "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": "3, 4, 5, 6, 8",
+    "only_styles": [
+     5
+    ]
+   },
+   {
+    "id": 37,
+    "name": "Chicken Door with Ramp",
+    "description": "Small chicken door near the floor with a cleated ramp down to the ground.",
+    "category": "exterior",
+    "kind": "pop_door",
+    "placement": "opening",
+    "swap_group": null,
+    "width": 1.0833333333333333,
+    "height": 1.5,
+    "depth": 2.5,
+    "elevation": 0.08,
+    "price": 95,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 2,
+    "active": 1,
+    "sort": 21,
+    "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "only_styles": [
+     5
+    ]
+   },
+   {
+    "id": 43,
+    "name": "Dog Door",
+    "description": "Pet door through the wall with a white frame and a soft flap. On a kennel, one goes into each run.",
+    "category": "exterior",
+    "kind": "dog_door",
+    "placement": "opening",
+    "swap_group": null,
+    "width": 1.25,
+    "height": 1.8333333333333333,
+    "depth": 0.3,
+    "elevation": 0.17,
+    "price": 145,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 25,
+    "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": null,
+    "only_styles": [
+     8
+    ]
    },
    {
     "id": 17,
@@ -1636,11 +2859,21 @@
     "active": 1,
     "sort": 0,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 18,
@@ -1663,11 +2896,21 @@
     "active": 1,
     "sort": 1,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 19,
@@ -1690,11 +2933,21 @@
     "active": 1,
     "sort": 2,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 32,
@@ -1717,11 +2970,60 @@
     "active": 1,
     "sort": 3,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": "4, 6, 8, 10, 12"
+    "length_choices": "4, 6, 8, 10, 12",
+    "only_styles": null
+   },
+   {
+    "id": 38,
+    "name": "Roost Bars",
+    "description": "Two 2x4 roost bars at different heights on braced arms along an inside wall. Pick the length.",
+    "category": "interior",
+    "kind": "roost",
+    "placement": "wall_interior",
+    "swap_group": null,
+    "width": 6,
+    "height": 4,
+    "depth": 2,
+    "elevation": 0,
+    "price": 14,
+    "price_unit": "per_ft_item",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 2,
+    "active": 1,
+    "sort": 20,
+    "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": null,
+    "grid_bottom": null,
+    "length_choices": "4, 6, 8, 10",
+    "only_styles": [
+     5
+    ]
    },
    {
     "id": 23,
@@ -1744,11 +3046,21 @@
     "active": 1,
     "sort": 0,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 24,
@@ -1771,11 +3083,21 @@
     "active": 1,
     "sort": 1,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 25,
@@ -1798,11 +3120,21 @@
     "active": 1,
     "sort": 2,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 26,
@@ -1825,11 +3157,21 @@
     "active": 1,
     "sort": 3,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 8,
@@ -1852,11 +3194,21 @@
     "active": 1,
     "sort": 0,
     "gable_mode": "allow",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 9,
@@ -1879,11 +3231,21 @@
     "active": 1,
     "sort": 1,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 10,
@@ -1906,11 +3268,21 @@
     "active": 1,
     "sort": 2,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 11,
@@ -1933,11 +3305,21 @@
     "active": 1,
     "sort": 3,
     "gable_mode": "allow",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
    },
    {
     "id": 33,
@@ -1960,11 +3342,60 @@
     "active": 1,
     "sort": 5,
     "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": "2x2",
     "grid_bottom": "2x2",
-    "length_choices": null
+    "length_choices": null,
+    "only_styles": null
+   },
+   {
+    "id": 35,
+    "name": "Coop Window (14\" x 21\")",
+    "description": "Small single-hung window with 2x2 grids top and bottom.",
+    "category": "windows",
+    "kind": "window",
+    "placement": "opening",
+    "swap_group": "window",
+    "width": 1.1666666666666667,
+    "height": 1.75,
+    "depth": 0.3,
+    "elevation": 3.6,
+    "price": 125,
+    "price_unit": "each",
+    "model_url": null,
+    "image_url": null,
+    "plan_label": null,
+    "max_qty": 10,
+    "active": 1,
+    "sort": 20,
+    "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
+    "package_items": null,
+    "package_only": 0,
+    "grid_top": "2x2",
+    "grid_bottom": "2x2",
+    "length_choices": null,
+    "only_styles": [
+     5
+    ]
    },
    {
     "id": 29,
@@ -1987,288 +3418,20 @@
     "active": 1,
     "sort": 99,
     "gable_mode": "only",
-    "package_items": null,
-    "package_only": 0,
-    "grid_top": null,
-    "grid_bottom": null,
-    "length_choices": null
-   },
-   {
-    "id": 34,
-    "name": "30\" Coop Door",
-    "description": "Walk-in coop door: siding-coloured boards with a trim-coloured frame and black hinges.",
-    "category": "doors",
-    "kind": "door_coop",
-    "placement": "opening",
-    "swap_group": "door",
-    "width": 2.5,
-    "height": 5.5,
-    "depth": 0.3,
-    "elevation": 0,
-    "price": 225,
-    "price_unit": "each",
-    "model_url": null,
-    "image_url": null,
-    "plan_label": null,
-    "max_qty": 10,
-    "active": 1,
-    "sort": 20,
-    "gable_mode": "",
+    "garage_panel": null,
+    "garage_windows": null,
+    "insulated": null,
+    "trim_frame": null,
+    "door_color_mode": null,
+    "door_color_id": null,
+    "door_colors": null,
+    "no_corner_trim": null,
+    "slanted_corners": null,
     "package_items": null,
     "package_only": 0,
     "grid_top": null,
     "grid_bottom": null,
     "length_choices": null,
-    "only_styles": [
-     5
-    ]
-   },
-   {
-    "id": 35,
-    "name": "Outside Nest Box",
-    "description": "Nest box on the outside wall with a hinged lid, so you can collect eggs without going in. About one nest per foot. Pick the length.",
-    "category": "exterior",
-    "kind": "nest_box",
-    "placement": "opening",
-    "swap_group": null,
-    "width": 6,
-    "height": 1,
-    "depth": 1.3333333333333333,
-    "elevation": 1.4,
-    "price": 55,
-    "price_unit": "per_ft_item",
-    "model_url": null,
-    "image_url": null,
-    "plan_label": null,
-    "max_qty": 2,
-    "active": 1,
-    "sort": 20,
-    "gable_mode": "",
-    "package_items": null,
-    "package_only": 0,
-    "grid_top": null,
-    "grid_bottom": null,
-    "length_choices": "3, 4, 5, 6, 8",
-    "only_styles": [
-     5
-    ]
-   },
-   {
-    "id": 36,
-    "name": "Chicken Door with Ramp",
-    "description": "Small chicken door near the floor with a cleated ramp down to the ground.",
-    "category": "exterior",
-    "kind": "pop_door",
-    "placement": "opening",
-    "swap_group": null,
-    "width": 1.0833333333333333,
-    "height": 1.5,
-    "depth": 2.5,
-    "elevation": 0.08,
-    "price": 95,
-    "price_unit": "each",
-    "model_url": null,
-    "image_url": null,
-    "plan_label": null,
-    "max_qty": 2,
-    "active": 1,
-    "sort": 21,
-    "gable_mode": "",
-    "package_items": null,
-    "package_only": 0,
-    "grid_top": null,
-    "grid_bottom": null,
-    "length_choices": null,
-    "only_styles": [
-     5
-    ]
-   },
-   {
-    "id": 37,
-    "name": "Roost Bars",
-    "description": "Two 2x4 roost bars at different heights on braced arms along an inside wall. Pick the length.",
-    "category": "interior",
-    "kind": "roost",
-    "placement": "wall_interior",
-    "swap_group": null,
-    "width": 6,
-    "height": 4,
-    "depth": 2,
-    "elevation": 0,
-    "price": 14,
-    "price_unit": "per_ft_item",
-    "model_url": null,
-    "image_url": null,
-    "plan_label": null,
-    "max_qty": 2,
-    "active": 1,
-    "sort": 20,
-    "gable_mode": "",
-    "package_items": null,
-    "package_only": 0,
-    "grid_top": null,
-    "grid_bottom": null,
-    "length_choices": "4, 6, 8, 10",
-    "only_styles": [
-     5
-    ]
-   },
-   {
-    "id": 38,
-    "name": "Coop Window (14\" x 21\")",
-    "description": "Small single-hung window with 2x2 grids top and bottom.",
-    "category": "windows",
-    "kind": "window",
-    "placement": "opening",
-    "swap_group": "window",
-    "width": 1.1666666666666667,
-    "height": 1.75,
-    "depth": 0.3,
-    "elevation": 3.6,
-    "price": 125,
-    "price_unit": "each",
-    "model_url": null,
-    "image_url": null,
-    "plan_label": null,
-    "max_qty": 10,
-    "active": 1,
-    "sort": 20,
-    "gable_mode": "",
-    "package_items": null,
-    "package_only": 0,
-    "grid_top": "2x2",
-    "grid_bottom": "2x2",
-    "length_choices": null,
-    "only_styles": [
-     5
-    ]
-   },
-   {
-    "id": 39,
-    "name": "9' x 7' Garage Door",
-    "description": "Steel sectional overhead door with raised short panels and an aluminium threshold. Uninsulated.",
-    "category": "doors",
-    "kind": "door_garage",
-    "placement": "opening",
-    "swap_group": "door",
-    "width": 9,
-    "height": 7,
-    "depth": 0.3,
-    "elevation": 0,
-    "price": 1150,
-    "price_unit": "each",
-    "model_url": null,
-    "image_url": null,
-    "plan_label": null,
-    "max_qty": 10,
-    "active": 1,
-    "sort": 21,
-    "gable_mode": "",
-    "package_items": null,
-    "package_only": 0,
-    "grid_top": null,
-    "grid_bottom": null,
-    "length_choices": null,
-    "garage_panel": "standard",
-    "garage_windows": 0,
-    "insulated": 0,
-    "slanted_corners": 0,
-    "only_styles": null
-   },
-   {
-    "id": 40,
-    "name": "9' x 7' Insulated Garage Door",
-    "description": "Steel sectional overhead door with raised short panels and a foam-insulated core.",
-    "category": "doors",
-    "kind": "door_garage",
-    "placement": "opening",
-    "swap_group": "door",
-    "width": 9,
-    "height": 7,
-    "depth": 0.3,
-    "elevation": 0,
-    "price": 1450,
-    "price_unit": "each",
-    "model_url": null,
-    "image_url": null,
-    "plan_label": null,
-    "max_qty": 10,
-    "active": 1,
-    "sort": 22,
-    "gable_mode": "",
-    "package_items": null,
-    "package_only": 0,
-    "grid_top": null,
-    "grid_bottom": null,
-    "length_choices": null,
-    "garage_panel": "standard",
-    "garage_windows": 0,
-    "insulated": 1,
-    "slanted_corners": 0,
-    "only_styles": null
-   },
-   {
-    "id": 41,
-    "name": "9' x 7' Carriage House Garage Door",
-    "description": "Overhead door styled like carriage doors: grooved panels, a row of windows across the top, black strap hinges and handles. Uninsulated.",
-    "category": "doors",
-    "kind": "door_garage",
-    "placement": "opening",
-    "swap_group": "door",
-    "width": 9,
-    "height": 7,
-    "depth": 0.3,
-    "elevation": 0,
-    "price": 1495,
-    "price_unit": "each",
-    "model_url": null,
-    "image_url": null,
-    "plan_label": null,
-    "max_qty": 10,
-    "active": 1,
-    "sort": 23,
-    "gable_mode": "",
-    "package_items": null,
-    "package_only": 0,
-    "grid_top": null,
-    "grid_bottom": null,
-    "length_choices": null,
-    "garage_panel": "carriage",
-    "garage_windows": 1,
-    "insulated": 0,
-    "slanted_corners": 1,
-    "only_styles": null
-   },
-   {
-    "id": 42,
-    "name": "9' x 7' Insulated Carriage House Garage Door",
-    "description": "Carriage house overhead door with a foam-insulated core, windows across the top, black strap hinges and handles.",
-    "category": "doors",
-    "kind": "door_garage",
-    "placement": "opening",
-    "swap_group": "door",
-    "width": 9,
-    "height": 7,
-    "depth": 0.3,
-    "elevation": 0,
-    "price": 1795,
-    "price_unit": "each",
-    "model_url": null,
-    "image_url": null,
-    "plan_label": null,
-    "max_qty": 10,
-    "active": 1,
-    "sort": 24,
-    "gable_mode": "",
-    "package_items": null,
-    "package_only": 0,
-    "grid_top": null,
-    "grid_bottom": null,
-    "length_choices": null,
-    "garage_panel": "carriage",
-    "garage_windows": 1,
-    "insulated": 1,
-    "slanted_corners": 1,
     "only_styles": null
    }
   ],
@@ -2277,7 +3440,7 @@
    "logo_url": "",
    "brand_color": "#2f6b4f",
    "currency_symbol": "$",
-   "tax_rate": 9.75,
+   "tax_rate": 0,
    "tax_delivery": false,
    "delivery_fee": 0,
    "show_prices": true,
@@ -2315,7 +3478,7 @@
     "door": true,
     "window": true
    },
-   "pricing_mode": "dealer",
+   "pricing_mode": "none",
    "price_tiers": [
     {
      "id": 1,
@@ -2327,8 +3490,7 @@
      "id": 2,
      "name": "Tier 2",
      "adjust_pct": 5,
-     "overrides": {},
-     "delivery_fee": 150
+     "overrides": {}
     },
     {
      "id": 3,
@@ -2375,15 +3537,17 @@
   }
  },
  "settings": {
+  "migr_flat_window_trim": true,
   "company_name": "Your Shed Co.",
   "headline": "Design your shed in 3D",
   "logo_url": "",
   "brand_color": "#2f6b4f",
   "currency_symbol": "$",
-  "tax_rate": 9.75,
+  "tax_rate": 0,
   "tax_delivery": false,
   "delivery_fee": 0,
   "show_prices": true,
+  "customer_window_height": true,
   "require_phone": true,
   "phone": "",
   "website": "",
@@ -2408,7 +3572,7 @@
     "active": true
    }
   ],
-  "pricing_mode": "dealer",
+  "pricing_mode": "none",
   "default_tier": 1,
   "price_tiers": [
    {
@@ -2421,8 +3585,7 @@
     "id": 2,
     "name": "Tier 2",
     "adjust_pct": 5,
-    "overrides": {},
-    "delivery_fee": 150
+    "overrides": {}
    },
    {
     "id": 3,
@@ -2473,6 +3636,62 @@
   },
   "downgrade_credit": true,
   "remove_credit": true,
-  "customer_window_height": true
+  "migr_catalog_v3": true,
+  "migr_shelf_floor": true,
+  "migr_coop": true,
+  "migr_coop2": true,
+  "migr_garage": true,
+  "migr_match_siding": true,
+  "migr_porch": true,
+  "inbound_key": "uFrYFy69u-he8Tc94eSaIdku",
+  "notify_on_signed": true,
+  "notify_on_new_lead": true,
+  "notify_on_inbound": false,
+  "crm_backfilled": true,
+  "rto": {
+   "company": "",
+   "terms": [
+    {
+     "months": 24,
+     "factor": 1.4
+    },
+    {
+     "months": 36,
+     "factor": 1.6
+    },
+    {
+     "months": 48,
+     "factor": 1.75
+    },
+    {
+     "months": 60,
+     "factor": 1.9
+    }
+   ],
+   "deposit_payments": 1,
+   "ldw_monthly": 0,
+   "tax_rate": null,
+   "default_term": 36
+  },
+  "cash_deposit_pct": 10,
+  "contract_link_days": 30,
+  "timezone": "America/Chicago",
+  "contract_sms": "Hi {{signer.first_name}}, your {{company.name}} contract for your {{shed.description}} is ready to sign: {{link}}",
+  "contract_email_subject": "Please sign: your {{company.name}} contract {{contract.number}}",
+  "contract_email_body": "Hi {{signer.first_name}},\n\nYour contract for your {{shed.description}} is ready. It includes your 3D rendering, floor plan and elevations.\n\nReview and sign here:\n{{link}}\n\nQuestions? Reply to this email or call {{company.phone}}.\n\nThank you,\n{{sales_rep.name}}\n{{company.name}}",
+  "signed_customer_sms": "Thanks {{signer.first_name}}! Your {{company.name}} contract {{contract.number}} is signed by everyone. Download your copy: {{link}}",
+  "signed_customer_email_subject": "Signed: your {{company.name}} contract {{contract.number}}",
+  "signed_customer_email_body": "Hi {{signer.first_name}},\n\nThank you! Everyone has signed contract {{contract.number}}. Your signed copy, with your 3D rendering, floor plan and elevations, is attached and can also be downloaded here:\n{{link}}\n\n{{company.name}}",
+  "sample_templates_seeded": true,
+  "modules": {
+   "crm": true,
+   "pos": true,
+   "orders": true
+  },
+  "_app_version": "2.1.0",
+  "_health": 1796237175640,
+  "twilio_token": "",
+  "smtp_pass": "",
+  "email_api_key": ""
  }
 }
