@@ -1,3 +1,4 @@
+import { priceNotes } from './shared/pricing.js';
 // Drawing package: one PDF per quote with a 3D cover + spec sheet, the floor plan and all four elevations.
 // Uses jsPDF + svg2pdf (loaded as /vendor/pdf/*.umd.min.js → window.jspdf).
 import { ShedScene } from './shed3d.js';
@@ -116,11 +117,13 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
   }
   if (withPricing && quote.pricing) {
     const by = area.y + Math.min(imgH, area.h) + 18;
-    doc.setFillColor(243, 245, 244); doc.roundedRect(area.x, by, imgW, 34, 4, 4, 'F');
+    const hl = priceNotes(catalog.settings, quote.pricing).headline();
+    doc.setFillColor(243, 245, 244); doc.roundedRect(area.x, by, imgW, 44, 4, 4, 'F');
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...MUTED);
-    doc.text('Quoted price (incl. delivery & tax) - itemized on sheet 2', area.x + 12, by + 21);
+    doc.text('Quoted price - itemized on sheet 2', area.x + 12, by + 18);
+    doc.setFontSize(9); doc.text(hl.charAt(0).toUpperCase() + hl.slice(1), area.x + 12, by + 32);   // "Free delivery within 50 miles, tax not included"
     doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...INK);
-    doc.text(money(quote.pricing.total), area.x + imgW - 12, by + 22, { align: 'right' });
+    doc.text(money(quote.pricing.total), area.x + imgW - 12, by + 27, { align: 'right' });
   }
   frame(doc, meta, '3D VIEW & SPECIFICATIONS', 1, total);
 
@@ -162,9 +165,10 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
     }
     // totals
     py += 6; const tx = area.x + area.w * 0.6;
-    const tot = [['Subtotal', quote.pricing.subtotal], ...(quote.pricing.delivery ? [['Delivery', quote.pricing.delivery]] : []), ...(quote.pricing.tax ? [[`Tax (${quote.pricing.tax_rate}%)`, quote.pricing.tax]] : [])];
+    const pn = priceNotes(catalog.settings, quote.pricing);
+    const tot = [['Subtotal', quote.pricing.subtotal], ['Delivery', pn.delivery || quote.pricing.delivery], pn.tax ? ['Tax', 'Not included'] : [`Tax (${quote.pricing.tax_rate}%)`, quote.pricing.tax]];
     doc.setTextColor(...INK);
-    for (const [k, v] of tot) { doc.text(k, tx, py); doc.text(money(v), colAmt - 6, py, { align: 'right' }); py += 15; }
+    for (const [k, v] of tot) { doc.text(k, tx, py); doc.text(typeof v === 'string' ? v : money(v), colAmt - 6, py, { align: 'right' }); py += 15; }
     doc.setDrawColor(...INK); doc.setLineWidth(0.8); doc.line(tx, py - 9, area.x + area.w, py - 9);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('Total', tx, py + 6); doc.text(money(quote.pricing.total), colAmt - 6, py + 6, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...MUTED);

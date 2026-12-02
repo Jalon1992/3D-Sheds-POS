@@ -9,7 +9,7 @@ import { permissionsFor, setModuleSource } from '../src/permissions.js';
 import { MODULES, normalizeModules } from '../public/js/shared/modules.js';
 
 const KEY = 'shedbuilder-demo-v2';
-const PUBLIC = ['company_name', 'logo_url', 'brand_color', 'currency_symbol', 'tax_rate', 'tax_delivery', 'delivery_fee', 'show_prices',
+const PUBLIC = ['company_name', 'logo_url', 'brand_color', 'currency_symbol', 'tax_rate', 'tax_delivery', 'delivery_fee', 'delivery_note', 'show_prices',
   'success_message', 'consent_text', 'phone', 'website', 'privacy_url', 'require_phone', 'headline', 'thank_you_url', 'roofing',
   'downgrade_credit', 'remove_credit', 'color_groups', 'pricing_mode', 'price_tiers', 'default_tier', 'dealers', 'zip_tiers', 'customer_pdf', 'quote_terms', 'customer_window_height'];
 const JSONISH = { styles: ['standard_options', 'default_colors', 'roof_choices', 'available_options'], webhooks: ['events', 'headers'] };

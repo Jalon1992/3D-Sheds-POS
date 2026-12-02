@@ -610,6 +610,19 @@ test('Porches and dog kennels: porch on the front, set-back wall, runs with a do
   await admin.patch(`/api/v1/styles/${ken.id}`, { kennel_fence: 'wire' });
 });
 
+test('quote wording: no tax rate says "Tax not included"; no delivery fee shows the delivery wording (default free within 50 miles)', async () => {
+  const { priceNotes } = await import('../public/js/shared/pricing.js');
+  assert.equal(priceNotes({}, { delivery: 0, tax: 0 }).headline(), 'free delivery within 50 miles, tax not included');
+  assert.deepEqual([priceNotes({}, { delivery: 0, tax: 0 }).delivery, priceNotes({}, { delivery: 0, tax: 0 }).tax], ['Free delivery within 50 miles', 'Tax not included']);
+  assert.equal(priceNotes({}, { delivery: 150, tax: 412 }).headline(), 'incl. delivery & tax');
+  assert.equal(priceNotes({ delivery_note: 'Delivery quoted separately' }, { delivery: 0, tax: 9 }).headline(), 'delivery quoted separately, incl. tax');
+  assert.equal(priceNotes({ delivery_note: '' }, { delivery: 0, tax: 9 }).delivery, 'Delivery not included');
+  // the wording is a setting the configurator can read
+  await setS({ delivery_note: 'Free delivery within 60 miles' });
+  assert.equal((await anon.get('/api/v1/catalog')).data.settings.delivery_note, 'Free delivery within 60 miles');
+  await setS({ delivery_note: 'Free delivery within 50 miles' });
+});
+
 test('Skids: how many and how far apart, set on the style or per size; drawn in 3D, elevations, floor plan and drawings', async () => {
   const { skidLayout } = await import('../public/js/shared/geometry.js');
   const r = (st, w, z = {}) => { const k = skidLayout(st, { width: w, ...z }); return [k.count, k.spacingIn, k.xs.map(x => Math.round(x * 12))]; };

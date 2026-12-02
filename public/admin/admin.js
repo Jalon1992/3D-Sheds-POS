@@ -1076,6 +1076,7 @@ const CONFIG_FIELDS = [
   { key: 'show_prices', label: 'Show prices to customers (customer-facing configurator)', type: 'checkbox', full: true, help: 'Off = customers see no prices anywhere: no totals, no option prices, and their PDF has no prices. Prices are not sent to their browser at all. The dealer-facing configurator, opened while signed in here, always shows prices.' }, { key: 'currency_symbol', label: 'Currency symbol' },
   { key: 'delivery_fee', label: 'Delivery fee ($)', type: 'number', step: '0.01' }, { key: 'tax_rate', label: 'Sales tax (%)', type: 'number', step: '0.001', help: 'Also the default tax on rent-to-own payments (change it in Point of sale settings).' },
   { key: 'tax_delivery', label: 'Charge tax on delivery', type: 'checkbox' },
+  { key: 'delivery_note', label: 'Quote wording when there is no delivery fee', ph: 'Free delivery within 50 miles', full: true, help: 'Shown on quotes and PDFs in place of a delivery price when the delivery fee is $0. With no sales tax set, quotes say "Tax not included".' },
   { key: 'downgrade_credit', label: 'Lower the price when a customer swaps a standard item (door, window, roofing) for a cheaper one', type: 'checkbox', full: true },
   { key: 'remove_credit', label: 'Credit the price of a standard item when the customer removes it', type: 'checkbox', full: true },
   { type: 'section', label: 'Quote form' },

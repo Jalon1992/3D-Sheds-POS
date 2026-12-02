@@ -109,6 +109,23 @@ export function roofColorsFor(catalog, matKey) {
   return catalog.colors.filter(c => colorFor(c, 'roof') && c.active !== 0 && (!c.material || c.material === matKey));
 }
 
+/** How a quote words delivery and tax when they aren't charged: no delivery fee → the shop's delivery wording
+ *  (Settings → Configurator, default "Free delivery within 50 miles"); no tax rate → "Tax not included". */
+export const DEFAULT_DELIVERY_NOTE = 'Free delivery within 50 miles';
+export function priceNotes(settings = {}, pricing = {}) {
+  const note = String(settings.delivery_note ?? DEFAULT_DELIVERY_NOTE).trim();
+  return {
+    delivery: Number(pricing.delivery) > 0 ? null : note || 'Delivery not included',
+    tax: Number(pricing.tax) > 0 ? null : 'Tax not included',
+    /** "incl. delivery & tax", "free delivery within 50 miles, tax not included", ... */
+    headline() {
+      const d = this.delivery ? this.delivery.charAt(0).toLowerCase() + this.delivery.slice(1) : null;
+      if (!this.delivery && !this.tax) return 'incl. delivery & tax';
+      return [d || 'incl. delivery', this.tax ? 'tax not included' : 'incl. tax'].join(', ');
+    },
+  };
+}
+
 export function money(n, symbol = '$') {
   const raw = Math.round((Number(n) || 0) * 100) / 100;
   const v = Math.abs(raw);
