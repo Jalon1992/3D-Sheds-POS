@@ -1,7 +1,7 @@
 // Shared pricing + configuration helpers. Used by the browser AND the server
 // (the server re-prices every quote with this same code, so prices can't be tampered with).
 
-import { shedGeometry, roofArea, WALLS, wallLength, canPlace, findSpot, gableMode, resolvePlacement } from './geometry.js';
+import { shedGeometry, roofArea, WALLS, wallLength, canPlace, findSpot, gableMode, resolvePlacement, porchInfo, penCentres } from './geometry.js';
 export { WALLS, wallLength };
 
 /** Roofing materials. Admin can rename/re-price these in Settings → Roofing. */
@@ -124,17 +124,44 @@ export function lengthChoices(opt) {
 export const windowHeightAdjustable = catalog => catalog?.settings?.customer_window_height !== false;
 export const isWindow = o => o?.placement === 'opening' && String(o.kind || '').startsWith('window');
 
-export function optionPrice(opt, size, qty = 1, wall = null, item = null) {
+export function optionPrice(opt, size, qty = 1, wall = null, item = null, style = null) {
   const p = Number(opt.price) || 0;
   switch (opt.price_unit) {
     case 'per_ft_item': return p * (Number(item?.w) > 0 ? Number(item.w) : Number(opt.width) || 1) * qty;
-    case 'per_ft_wall': return p * (wall && wall !== 'ceiling' && wall !== 'roof' ? wallLength(wall, size) : size.width) * qty;
+    case 'per_ft_wall': return p * (wall && wall !== 'ceiling' && wall !== 'roof' ? wallLength(wall, size, style) : size.width) * qty;
     case 'per_ft_width': return p * size.width * qty;
     case 'per_ft_depth': return p * size.depth * qty;
     case 'per_sqft': return p * size.width * size.depth * qty;
     case 'per_ft_perimeter': return p * 2 * (size.width + size.depth) * qty;
     default: return p * qty;
   }
+}
+
+/** Kennels: a standard dog door on the front means one in every run, centred on it. */
+const penDoor = (catalog, style, size, s) => {
+  const k = porchInfo(style, size), o = catalog.options.find(x => x.id === Number(s.option_id));
+  return k?.type === 'kennel' && o?.kind === 'dog_door' && (s.wall || 'front') === 'front' ? k : null;
+};
+/** How many of each standard option a style + size comes with (option id → count). */
+export function standardCounts(catalog, style, size) {
+  const n = {};
+  for (const s of style.standard_options || []) n[s.option_id] = (n[s.option_id] || 0) + (penDoor(catalog, style, size, s)?.pens || 1);
+  return n;
+}
+
+/** After a kennel changes size: its standard dog doors are put back one per run, centred (a 12' kennel has
+ *  three runs, a 10' one two). Other items are left alone. Returns the config's new item list. */
+export function syncPenDoors(catalog, config) {
+  const style = catalog.styles.find(s => s.id === config.style_id), size = style?.sizes.find(z => z.id === config.size_id);
+  if (!style || !size) return config.items;
+  let items = config.items || [];
+  for (const s of style.standard_options || []) {
+    const k = penDoor(catalog, style, size, s); if (!k) continue;
+    const id = Number(s.option_id), mine = items.filter(i => i.standard_of === id && i.option_id === id && !i.package_of);
+    items = items.filter(i => !mine.includes(i));
+    penCentres(size.width, k.pens).forEach((x, j) => items.push({ ...(mine[j] || {}), uid: mine[j]?.uid || `stdpd${id}-${j}-${Date.now() % 1e6}`, option_id: id, wall: 'front', offset: +x.toFixed(2), standard_of: id }));
+  }
+  return items;
 }
 
 /** Build the default configuration for a style + size (standard options pre-placed). */
@@ -145,16 +172,20 @@ export function defaultConfig(catalog, styleId, sizeId) {
   const d = style.default_colors || {};
   // skip standard options whose option was deleted or hidden since the style was set up
   const live = new Set(catalog.options.filter(o => o.active !== 0).map(o => Number(o.id)));
-  const items0 = (style.standard_options || []).filter(s => live.has(Number(s.option_id))).map((s, i) => ({
-    uid: 'std' + i,
-    option_id: s.option_id,
-    wall: s.wall || null,
-    offset: Number(s.offset) || 0,
-    ...(Number(s.w) > 0 ? { w: Number(s.w) } : {}),
-    ...(Number(s.h) > 0 ? { h: Number(s.h) } : {}),
-    ...(s.gable ? { gable: true } : {}),
-    standard_of: s.option_id,
-  }));
+  const items0 = (style.standard_options || []).filter(s => live.has(Number(s.option_id))).flatMap((s, i) => {
+    const one = (uid, offset) => ({
+      uid,
+      option_id: s.option_id,
+      wall: s.wall || null,
+      offset,
+      ...(Number(s.w) > 0 ? { w: Number(s.w) } : {}),
+      ...(Number(s.h) > 0 ? { h: Number(s.h) } : {}),
+      ...(s.gable ? { gable: true } : {}),
+      standard_of: s.option_id,
+    });
+    const k = size && penDoor(catalog, style, size, s);
+    return k ? penCentres(size.width, k.pens).map((x, j) => one(`std${i}${j ? '-' + j : ''}`, +x.toFixed(2))) : [one('std' + i, Number(s.offset) || 0)];
+  });
   const optById0 = Object.fromEntries(catalog.options.map(o => [o.id, o]));
   const items = [...items0];
   for (const it of items0) if (isPackage(optById0[it.option_id])) items.push(...placePackage(catalog, style, size, items, it).added);
@@ -239,7 +270,7 @@ export function priceConfig(catalog, config) {
   for (const it of config.items || []) {
     const o = optById[it.option_id];
     if (!o) continue;
-    let amt = optionPrice(o, size, it.qty || 1, it.wall, it);
+    let amt = optionPrice(o, size, it.qty || 1, it.wall, it, style);
     let note = '';
     const pkgIt = it.package_of && (config.items || []).find(x => x.uid === it.package_of);
     if (pkgIt && optById[pkgIt.option_id]) { amt = 0; note = `Included in ${optById[pkgIt.option_id].name}`; }
@@ -247,7 +278,7 @@ export function priceConfig(catalog, config) {
       if (it.standard_of === it.option_id) { amt = 0; note = 'Standard'; }
       else {
         const orig = optById[it.standard_of];
-        const credit = orig ? optionPrice(orig, size, 1, it.wall, it) : 0;
+        const credit = orig ? optionPrice(orig, size, 1, it.wall, it, style) : 0;
         amt = amt - credit;
         if (!credits) amt = Math.max(0, amt);
         note = orig ? `${amt < 0 ? 'Change' : 'Upgrade'} from ${orig.name}` : 'Upgrade';
@@ -261,8 +292,7 @@ export function priceConfig(catalog, config) {
   }
 
   if (removeCredit) {
-    const want = {}, have = {};
-    for (const so of style.standard_options || []) want[so.option_id] = (want[so.option_id] || 0) + 1;
+    const want = standardCounts(catalog, style, size), have = {};
     for (const it of config.items || []) if (it.standard_of) have[it.standard_of] = (have[it.standard_of] || 0) + 1;
     for (const [id, n] of Object.entries(want)) {
       const o = optById[id]; const missing = n - (have[id] || 0);
@@ -402,24 +432,30 @@ export function sanitizeConfig(catalog, raw) {
     if (!isPackage(optById[it.option_id]) || items.some(x => x.package_of === it.uid)) continue;
     items.push(...placePackage(catalog, style, size, items, it).added);
   }
-  // Standard slots must actually be standard for this style
-  const std = new Set((style.standard_options || []).map(s => s.option_id));
-  for (const it of items) if (it.standard_of && !std.has(it.standard_of)) it.standard_of = null;
+  // Standard slots must actually be standard for this style, and no more of them than the style comes with
+  // (a hand-made request can't mark extra items "standard" to get them free)
+  const slots = standardCounts(catalog, style, size);
+  for (const it of items) {
+    if (!it.standard_of) continue;
+    if (slots[it.standard_of] > 0) slots[it.standard_of]--; else it.standard_of = null;
+  }
   const out = { style_id: style.id, size_id: size.id, roof_material, colors, items: fitAll(style, size, optById, items) };
   if (findDealer(catalog, raw.dealer_id)) out.dealer_id = findDealer(catalog, raw.dealer_id).id;
   if (/^\d{5}$/.test(String(raw.zip || ''))) out.zip = String(raw.zip);
   return out;
 }
 
-/** World-space centre of a wall-mounted item (x, z) in feet. Front wall faces +z. */
-export function wallPoint(wall, offset, size) {
-  const W = size.width, D = size.depth;
+/** World-space centre of a wall-mounted item (x, z) in feet. Front wall faces +z. Pass the style when it may
+ *  have a porch: the enclosed walls then sit back from the front by the porch depth. */
+export function wallPoint(wall, offset, size, style) {
+  const P = style ? porchInfo(style, size)?.depth || 0 : 0;
+  const W = size.width, D = size.depth - P, zc = -P / 2;
   switch (wall) {
-    case 'front': return { x: offset, z: D / 2, nx: 0, nz: 1 };
-    case 'back': return { x: -offset, z: -D / 2, nx: 0, nz: -1 };
-    case 'right': return { x: W / 2, z: -offset, nx: 1, nz: 0 };
-    case 'left': return { x: -W / 2, z: offset, nx: -1, nz: 0 };
-    default: return { x: 0, z: offset, nx: 0, nz: 0 };
+    case 'front': return { x: offset, z: zc + D / 2, nx: 0, nz: 1 };
+    case 'back': return { x: -offset, z: zc - D / 2, nx: 0, nz: -1 };
+    case 'right': return { x: W / 2, z: zc - offset, nx: 1, nz: 0 };
+    case 'left': return { x: -W / 2, z: zc + offset, nx: -1, nz: 0 };
+    default: return { x: 0, z: zc + offset, nx: 0, nz: 0 };
   }
 }
 

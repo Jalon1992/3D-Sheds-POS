@@ -256,6 +256,26 @@ test('catalog upgrade: an older install gets the four garage doors once, and kee
   }
 });
 
+test('catalog upgrade: an older install gets the porch and kennel styles once, hidden until the shop turns them on', async () => {
+  const dir = newDir(); let s = boot(dir, { BACKUP_DISABLED: '1' }); await s.ready(); await s.stop();
+  const db = new DatabaseSync(join(dir, 'data', 'shedbuilder.db'));
+  db.exec("DELETE FROM sizes WHERE style_id IN (SELECT id FROM styles WHERE porch_type IS NOT NULL); DELETE FROM styles WHERE porch_type IS NOT NULL; DELETE FROM options WHERE kind = 'dog_door'; DELETE FROM settings WHERE key = 'migr_porch'");
+  db.close();
+  for (let round = 0; round < 2; round++) {
+    s = boot(dir, { BACKUP_DISABLED: '1' }); await s.ready();
+    try {
+      const pub = await (await fetch(s.B + '/api/v1/catalog')).json();
+      assert.ok(!pub.styles.some(x => x.porch_type), 'not shown to customers yet');
+      const db2 = new DatabaseSync(join(dir, 'data', 'shedbuilder.db'), { readOnly: true });
+      const rows = db2.prepare('SELECT name, active, porch_type FROM styles WHERE porch_type IS NOT NULL ORDER BY id').all();
+      const dogs = db2.prepare("SELECT COUNT(*) AS n FROM options WHERE kind = 'dog_door'").get().n; db2.close();
+      assert.deepEqual(rows.map(r => [r.name, r.active, r.porch_type]), [['Cabin with Porch', 0, 'porch'], ['Barn Cabin with Porch', 0, 'porch'], ['Dog Kennel', 0, 'kennel']], 'added once, hidden');
+      assert.equal(dogs, 1);
+      if (!round) assert.match(s.log(), /Cabin with Porch, Barn Cabin with Porch, Dog Kennel \(hidden/); else assert.doesNotMatch(s.log(), /Dog Kennel/);
+    } finally { await s.stop(); }
+  }
+});
+
 test('catalog upgrade: an older install gets the "Match Siding" door color once', async () => {
   const dir = newDir(); let s = boot(dir, { BACKUP_DISABLED: '1' }); await s.ready(); await s.stop();
   const db = new DatabaseSync(join(dir, 'data', 'shedbuilder.db'));

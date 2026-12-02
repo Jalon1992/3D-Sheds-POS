@@ -255,6 +255,12 @@ for (const sql of [
   'ALTER TABLE options ADD COLUMN length_choices TEXT',
   'ALTER TABLE options ADD COLUMN only_styles TEXT',                 // JSON list of style ids; null = every style
   'ALTER TABLE styles ADD COLUMN overhang_right REAL',               // deeper eave on the second (right) side; null = same as overhang
+  'ALTER TABLE styles ADD COLUMN porch_type TEXT',                   // '' none, 'porch' open porch, 'kennel' dog run: under the roof on the front gable end
+  'ALTER TABLE styles ADD COLUMN porch_depth REAL',                  // ft, taken out of the size's depth (a 10x16 with a 4' porch is 12' enclosed)
+  'ALTER TABLE styles ADD COLUMN kennel_pens INTEGER',               // kennel: how many runs side by side; null = about one per 4 1/2 ft of width
+  'ALTER TABLE styles ADD COLUMN kennel_fence TEXT',                 // kennel: 'wire' (black welded wire) | 'chain' (galvanized chain link)
+  'ALTER TABLE sizes ADD COLUMN porch_depth REAL',                   // per-size overrides of the two above
+  'ALTER TABLE sizes ADD COLUMN kennel_pens INTEGER',
 ]) { try { db.exec(sql); } catch { /* column already exists */ } }
 
 // One-time data fixes for existing databases

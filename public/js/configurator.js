@@ -1,7 +1,7 @@
 // Customer-facing configurator: Style → Size → Colors → Options → Quote.
 import { ShedScene } from './shed3d.js';
-import { defaultConfig, priceConfig, money, WALLS, colorGroupEnabled, resolveTier, tierCatalog, findDealer, roofChoices, roofColorsFor, roofMaterialPrice, roofingList, optionAvailable, sanitizeConfig, isPackage, placePackage, lengthChoices, windowHeightAdjustable, isWindow, colorFor, doorColorMode, doorColorChoices, doorColorId } from './shared/pricing.js';
-import { shedGeometry, findSpot, canPlace, resolvePlacement, gableMode, inGable } from './shared/geometry.js';
+import { defaultConfig, priceConfig, money, WALLS, colorGroupEnabled, resolveTier, tierCatalog, findDealer, roofChoices, roofColorsFor, roofMaterialPrice, roofingList, optionAvailable, sanitizeConfig, isPackage, placePackage, lengthChoices, windowHeightAdjustable, isWindow, colorFor, doorColorMode, doorColorChoices, doorColorId, syncPenDoors } from './shared/pricing.js';
+import { shedGeometry, findSpot, canPlace, resolvePlacement, gableMode, inGable, porchInfo } from './shared/geometry.js';
 import { floorPlanSVG } from './shared/floorplan.js';
 import { buildDrawingPackage } from './drawings.js';
 
@@ -600,11 +600,16 @@ function renderStyle() {
   }).join('')}</div>
   ${cur.description ? `<p class="desc">${esc(cur.description)}</p>` : ''}`;
 }
+/** "12' inside + 4' porch" / "10' inside + 6' run, 2 runs" under a porch or kennel size */
+function porchNote(st, z) {
+  const p = porchInfo(st, z); if (!p) return '';
+  return `${+(z.depth - p.depth).toFixed(2)}' inside + ${+p.depth.toFixed(2)}' ${p.type === 'kennel' ? `run${p.pens > 1 ? `, ${p.pens} runs` : ''}` : 'porch'}`;
+}
 function renderSize() {
   const st = curStyle();
   return `<h3 id="sizeHead">${esc(st.name)} sizes</h3><p class="sub" style="margin-top:-4px">Width × depth — the front wall is the width.</p>
   <div class="sizes">${st.sizes.map(z => `<button class="size ${z.id === state.config.size_id ? 'on' : ''}" data-size="${z.id}">
-    <b>${z.width}' × ${z.depth}'</b><small>${z.width * z.depth} sq ft</small>${showPrices() ? `<span>${fmt(z.price)}</span>` : ''}</button>`).join('')}</div>`;
+    <b>${z.width}' × ${z.depth}'</b><small>${porchNote(st, z) || `${z.width * z.depth} sq ft`}</small>${showPrices() ? `<span>${fmt(z.price)}</span>` : ''}</button>`).join('')}</div>`;
 }
 const ROOF_ICONS = {
   shingle: '<svg viewBox="0 0 48 32"><path d="M2 8h44M2 16h44M2 24h44"/><path d="M8 8v8M18 8v8M30 8v8M40 8v8M13 16v8M25 16v8M35 16v8M6 24v6M20 24v6M32 24v6M42 24v6"/></svg>',
@@ -736,6 +741,7 @@ $('#panel').addEventListener('click', e => {
     $('#sizeHead')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } else if (d.size) {
     state.config.size_id = Number(d.size);
+    state.config.items = syncPenDoors(state.catalog, state.config);   // kennels: one dog door per run
     fitItems(true);
     rebuild(); renderPanel();
   } else if (d.roofmat) {

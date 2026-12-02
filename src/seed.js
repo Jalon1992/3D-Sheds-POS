@@ -157,7 +157,8 @@ export function seed() {
 
   addChickenCoop();
   addGarageDoors();
-  setSettings({ migr_catalog_v3: true, migr_shelf_floor: true, migr_coop: true, migr_coop2: true, migr_garage: true, migr_match_siding: true });
+  addPorchStyles(true);
+  setSettings({ migr_catalog_v3: true, migr_shelf_floor: true, migr_coop: true, migr_coop2: true, migr_garage: true, migr_match_siding: true, migr_porch: true });
   console.log('  Seeded sample catalog (styles, sizes, colors, options).');
 }
 
@@ -187,6 +188,56 @@ export function addGarageDoors() {
     const keys = Object.keys(row);
     run(`INSERT INTO options (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, ...keys.map(k => row[k]));
   });
+}
+// Porch styles (covered porch on the front gable end) and a dog kennel (covered run with welded-wire pens, a gate
+// for each run and a dog door into the building for each). Added to new installs, and once to existing ones,
+// hidden there until the shop checks the prices and turns them on. The porch depth comes out of the size's depth.
+export const DOG_DOOR = { name: 'Dog Door', description: 'Pet door through the wall with a white frame and a soft flap. On a kennel, one goes into each run.', category: 'exterior', kind: 'dog_door', placement: 'opening', width: 15 / 12, height: 22 / 12, elevation: 0.17, price: 145, sort: 25 };
+export function addPorchStyles(visible) {
+  const ins = (table, obj) => {
+    const keys = Object.keys(obj);
+    return Number(run(`INSERT INTO ${table} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, ...keys.map(k => (obj[k] !== null && typeof obj[k] === 'object' ? JSON.stringify(obj[k]) : obj[k]))).lastInsertRowid);
+  };
+  const color = (cat, ...names) => { for (const n of names) { const r = get('SELECT id FROM colors WHERE (category = ? OR uses LIKE ?) AND name = ?', cat, `%"${cat}"%`, n); if (r) return r.id; } return null; };
+  const opt = (where, ...p) => get(`SELECT id FROM options WHERE ${where} ORDER BY sort, id LIMIT 1`, ...p)?.id;
+  const dog = get('SELECT id FROM options WHERE kind = ?', 'dog_door')?.id || ins('options', DOG_DOOR);
+  const door = opt("kind = 'door_glass'") || opt("kind = 'door_panel'"), door36 = opt("kind = 'door_panel'") || door;
+  const barnDoor = opt("kind = 'door_carriage_right'") || door36;
+  const win = opt("kind = 'window' AND grid_top IS NOT NULL AND width <= 2.1 AND COALESCE(gable_mode, '') <> 'only'") || opt("kind = 'window' AND COALESCE(gable_mode, '') <> 'only'");
+  const made = [];
+  const style = (st, sizes, perSqft, base) => {
+    if (get('SELECT id FROM styles WHERE name = ?', st.name)) return null;
+    const sort = (Number(get('SELECT MAX(sort) AS m FROM styles')?.m) || 0) + 1;
+    const id = ins('styles', { ...st, standard_options: (st.standard_options || []).filter(x => x.option_id), active: visible ? 1 : 0, sort });
+    sizes.forEach(([w, d, extra = {}], i) => ins('sizes', { style_id: id, width: w, depth: d, price: Math.round((w * d * perSqft + base) / 5) * 5, sort: i, ...extra }));
+    made.push(st.name); return id;
+  };
+  style({
+    name: 'Cabin with Porch', description: 'Gable cabin with a covered porch across the front: posts, beam and a deck under the roof.',
+    roof_type: 'gable', ridge_axis: 'depth', wall_height: 7, roof_pitch: 6, overhang: 0.75, gable_overhang: 0.5, siding_type: 'lp_smartside', roof_material: 'metal',
+    porch_type: 'porch', porch_depth: 4,
+    default_colors: { siding: color('siding', 'Pewter', 'Charcoal'), trim: color('trim', 'White'), roof: color('roof', 'Black'), door: color('door', 'White', 'Match Trim'), window: color('window', 'White') },
+    standard_options: [{ option_id: door, wall: 'front', offset: 1.5 }, { option_id: win, wall: 'front', offset: -2.25 }, { option_id: win, wall: 'left', offset: 0 }, { option_id: win, wall: 'right', offset: 0 }],
+  }, [[10, 12], [10, 16], [12, 16], [12, 20], [12, 24, { porch_depth: 6 }], [14, 24, { porch_depth: 6 }]], 46, 2200);
+  style({
+    name: 'Barn Cabin with Porch', description: 'Lofted barn cabin (gambrel roof) with a covered porch on the front.',
+    roof_type: 'barn', ridge_axis: 'depth', wall_height: 7, roof_pitch: 5, roof_pitch_lower: 18, gambrel_lower_len: 3.25, rake_tail: 'level', overhang: 0.6, gable_overhang: 0.5,
+    siding_type: 'lp_smartside', roof_material: 'metal', porch_type: 'porch', porch_depth: 4,
+    default_colors: { siding: color('siding', 'Navy', 'Charcoal'), trim: color('trim', 'Clay', 'White'), roof: color('roof', 'Burnished Slate', 'Charcoal Gray'), door: color('door', 'Match Trim'), window: color('window', 'White') },
+    standard_options: [{ option_id: barnDoor, wall: 'front', offset: 2 }, { option_id: win, wall: 'front', offset: -1.5 }, { option_id: win, wall: 'left', offset: 0 }],
+  }, [[10, 16], [12, 16], [12, 20], [12, 24, { porch_depth: 6 }], [14, 24, { porch_depth: 6 }], [14, 28, { porch_depth: 6 }]], 50, 2600);
+  const kennel = style({
+    name: 'Dog Kennel', description: 'Insulated dog house with a covered run on the front: welded-wire pens with a gate each and a dog door into the building for each run.',
+    roof_type: 'gable', ridge_axis: 'depth', wall_height: 7, roof_pitch: 5, overhang: 0.5, gable_overhang: 0.4, siding_type: 'lp_smartside', roof_material: 'metal',
+    porch_type: 'kennel', porch_depth: 6, kennel_fence: 'wire',
+    default_colors: { siding: color('siding', 'Sage', 'Clay'), trim: color('trim', 'Charcoal', 'White'), roof: color('roof', 'Charcoal Gray', 'Black'), door: color('door', 'Match Siding', 'Match Trim'), window: color('window', 'Black', 'White') },
+    standard_options: [{ option_id: dog, wall: 'front', offset: 0 }, { option_id: door36, wall: 'back', offset: 0 }, { option_id: win, wall: 'left', offset: -1 }],
+    available_options: null,
+  }, [[8, 12], [8, 16, { porch_depth: 8 }], [10, 12], [10, 16, { porch_depth: 8 }], [12, 16, { porch_depth: 8 }]], 44, 1800);
+  // the dog door is offered on kennels only (and any style the shop ticks it on)
+  const cur = get('SELECT only_styles FROM options WHERE id = ?', dog)?.only_styles;
+  if (kennel && !cur) run('UPDATE options SET only_styles = ? WHERE id = ?', JSON.stringify([kennel]), dog);
+  return made;
 }
 export function addChickenCoop() {
   const ins = (table, obj) => {
@@ -244,6 +295,10 @@ export function upgradeCatalog() {
       console.log('  Catalog updated: added the "Match Siding" door color (door in the shed color).');
     }
     setSettings({ migr_match_siding: true });
+  }
+  if (!getSettings().migr_porch) {
+    const made = addPorchStyles(false); setSettings({ migr_porch: true });
+    if (made.length) console.log(`  Catalog updated: added ${made.join(', ')} (hidden until you check the prices and tick "Visible to customers").`);
   }
   if (!getSettings().migr_garage) { addGarageDoors(); setSettings({ migr_garage: true }); console.log('  Catalog updated: added garage doors (standard and carriage house, insulated and uninsulated).'); }
   if (!getSettings().migr_coop2) {
