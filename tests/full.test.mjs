@@ -553,6 +553,76 @@ test('Chicken coop: own style, coop-only parts, nest box and roosts priced by le
   await admin.del(`/api/v1/styles/${dup.id}`);
 });
 
+test('Porches and dog kennels: porch on the front, set-back wall, runs with a dog door each, drawings, admin settings', async () => {
+  const cat = (await anon.get('/api/v1/catalog')).data;
+  const cabin = cat.styles.find(s => s.name === 'Cabin with Porch'), barn = cat.styles.find(s => s.name === 'Barn Cabin with Porch'), ken = cat.styles.find(s => s.name === 'Dog Kennel');
+  assert.ok(cabin && barn && ken, 'porch and kennel styles seeded on a new install');
+  assert.equal(cabin.porch_type, 'porch'); assert.equal(barn.roof_type, 'barn'); assert.equal(barn.ridge_axis, 'depth', 'porch on the gable end');
+  assert.equal(ken.porch_type, 'kennel'); assert.equal(ken.kennel_fence, 'wire');
+  const dog = cat.options.find(o => o.kind === 'dog_door'); assert.deepEqual(dog.only_styles, [ken.id], 'dog door offered on the kennel');
+  const { porchInfo, shedGeometry, wallLength, penCentres } = await import('../public/js/shared/geometry.js');
+  const { defaultConfig, optionPrice } = await import('../public/js/shared/pricing.js');
+  // a 10x16 with a 4' porch: 12' inside, the side walls are 12' long; the roof covers all 16'
+  const z16 = cabin.sizes.find(z => z.width === 10 && z.depth === 16), g = shedGeometry(cabin, z16);
+  assert.deepEqual([g.D, g.Dt, g.P, g.L, g.wallLen('left'), g.wallLen('front')], [12, 16, 4, 16, 12, 10]);
+  assert.equal(wallLength('right', z16, cabin), 12); assert.equal(wallLength('right', z16), 16, 'no style: whole depth (old callers)');
+  assert.equal(porchInfo(cabin, cabin.sizes.find(z => z.depth === 24)).depth, 6, 'per-size porch depth');
+  assert.equal(porchInfo({ ...cabin, ridge_axis: 'width' }, z16), null, 'no porch when the roof runs across (front is not a gable end)');
+  assert.equal(porchInfo(cabin, { width: 8, depth: 6 }).depth, 2, 'shortened to leave 4 ft inside'); assert.equal(porchInfo(cabin, { width: 8, depth: 4.5 }), null, 'no room for one');
+  // a per-foot-of-wall option (loft) on a side wall is priced on the 12' wall, not 16'
+  const loft = cat.options.find(o => o.price_unit === 'per_ft_wall');
+  if (loft) assert.equal(optionPrice(loft, z16, 1, 'left', null, cabin), loft.price * 12);
+  // kennels: runs by width (8 and 10 wide: 2, 12 wide: 3), one standard dog door per run, centred on it
+  for (const [w, runs] of [[8, 2], [10, 2], [12, 3]]) {
+    const z = ken.sizes.find(x => x.width === w); const k = porchInfo(ken, z); assert.equal(k.pens, runs, `${w}' wide: ${runs} runs`);
+    const cfg = defaultConfig(cat, ken.id, z.id), dd = cfg.items.filter(i => i.option_id === dog.id);
+    assert.equal(dd.length, runs); assert.deepEqual(dd.map(i => i.offset), penCentres(w, runs).map(x => +x.toFixed(2)));
+    const p = (await anon.post('/api/v1/price', cfg)).data;
+    assert.equal(p.subtotal, z.price, 'the dog doors and other standard parts are included');
+    assert.equal(p.lines.filter(l => l.option_id === dog.id && l.wall === 'front').length, runs, 'all fit on the back wall of the run');
+  }
+  // a hand-made request can't mark extra dog doors "standard" to get them free
+  const z12 = ken.sizes.find(x => x.width === 12), cfg12 = defaultConfig(cat, ken.id, z12.id);
+  const extra = [...cfg12.items, { uid: 'x1', option_id: dog.id, wall: 'left', offset: 1, standard_of: dog.id }, { uid: 'x2', option_id: dog.id, wall: 'right', offset: 0, standard_of: dog.id }];
+  const pe = (await anon.post('/api/v1/price', { ...cfg12, items: extra })).data;
+  assert.equal(pe.subtotal, z12.price + 2 * dog.price, 'only 3 come with a 3-run kennel; the other 2 are charged');
+  // a ramp on the porch side sits at the edge of the porch on the floor plan; the plan shows the porch / runs
+  const { floorPlanSVG } = await import('../public/js/shared/floorplan.js'), { elevationSVG } = await import('../public/js/shared/elevations.js');
+  const kp = floorPlanSVG(cat, defaultConfig(cat, ken.id, z12.id)); assert.match(kp, /RUN 3/); assert.doesNotMatch(kp, /NaN|undefined/);
+  assert.match(floorPlanSVG(cat, defaultConfig(cat, cabin.id, z16.id)), /PORCH/);
+  for (const st of [cabin, barn, ken]) for (const w of ['front', 'back', 'left', 'right']) {
+    const svg = elevationSVG(cat, defaultConfig(cat, st.id, st.sizes[0].id), w).svg; assert.doesNotMatch(svg, /NaN|undefined/, `${st.name} ${w}`);
+    if (w === 'left') assert.match(svg, new RegExp(`${st.porch_type === 'kennel' ? 'run' : 'porch'}</text>`), 'side view marks the porch');
+  }
+  // admin: settings are checked; per-size porch depth and runs are kept
+  const bad = (await admin.patch(`/api/v1/styles/${ken.id}`, { porch_type: 'deck', porch_depth: -2, kennel_pens: 40, kennel_fence: 'barbed' })).data;
+  assert.deepEqual([bad.porch_type, bad.porch_depth, bad.kennel_pens, bad.kennel_fence], [null, null, 6, null]);
+  await admin.patch(`/api/v1/styles/${ken.id}`, { porch_type: 'kennel', porch_depth: 6, kennel_pens: null, kennel_fence: 'chain' });
+  const sizes = (await admin.get(`/api/v1/sizes?style_id=${ken.id}`)).data.map(z => (z.width === 12 ? { ...z, porch_depth: 7, kennel_pens: 4 } : z));
+  const saved = (await admin.put(`/api/admin/styles/${ken.id}/sizes`, sizes)).data.find(z => z.width === 12);
+  assert.deepEqual([saved.porch_depth, saved.kennel_pens], [7, 4]);
+  const k2 = (await admin.get('/api/admin/catalog')).data.styles.find(s => s.id === ken.id);
+  const i12 = porchInfo(k2, k2.sizes.find(z => z.width === 12)); assert.deepEqual([i12.depth, i12.pens, i12.fence], [7, 4, 'chain']);
+  const dup = (await admin.post(`/api/admin/duplicate/styles/${ken.id}`)).data;
+  const dz = (await admin.get(`/api/v1/sizes?style_id=${dup.id}`)).data.find(z => z.width === 12); assert.deepEqual([dz.porch_depth, dz.kennel_pens], [7, 4], 'a copied style keeps them');
+  await admin.del(`/api/v1/styles/${dup.id}`);
+  await admin.put(`/api/admin/styles/${ken.id}/sizes`, sizes.map(z => (z.width === 12 ? { ...z, porch_depth: null, kennel_pens: null } : z)));
+  await admin.patch(`/api/v1/styles/${ken.id}`, { kennel_fence: 'wire' });
+});
+
+test('quote wording: no tax rate says "Tax not included"; no delivery fee shows the delivery wording (default free within 50 miles)', async () => {
+  const { priceNotes } = await import('../public/js/shared/pricing.js');
+  assert.equal(priceNotes({}, { delivery: 0, tax: 0 }).headline(), 'free delivery within 50 miles, tax not included');
+  assert.deepEqual([priceNotes({}, { delivery: 0, tax: 0 }).delivery, priceNotes({}, { delivery: 0, tax: 0 }).tax], ['Free delivery within 50 miles', 'Tax not included']);
+  assert.equal(priceNotes({}, { delivery: 150, tax: 412 }).headline(), 'incl. delivery & tax');
+  assert.equal(priceNotes({ delivery_note: 'Delivery quoted separately' }, { delivery: 0, tax: 9 }).headline(), 'delivery quoted separately, incl. tax');
+  assert.equal(priceNotes({ delivery_note: '' }, { delivery: 0, tax: 9 }).delivery, 'Delivery not included');
+  // the wording is a setting the configurator can read
+  await setS({ delivery_note: 'Free delivery within 60 miles' });
+  assert.equal((await anon.get('/api/v1/catalog')).data.settings.delivery_note, 'Free delivery within 60 miles');
+  await setS({ delivery_note: 'Free delivery within 50 miles' });
+});
+
 test('Skids: how many and how far apart, set on the style or per size; drawn in 3D, elevations, floor plan and drawings', async () => {
   const { skidLayout } = await import('../public/js/shared/geometry.js');
   const r = (st, w, z = {}) => { const k = skidLayout(st, { width: w, ...z }); return [k.count, k.spacingIn, k.xs.map(x => Math.round(x * 12))]; };

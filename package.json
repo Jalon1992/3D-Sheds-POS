@@ -29,7 +29,7 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^4.10.38",
     "svg2pdf.js": "^2.9.0",
-    "tar": "^7.5.22",
+    "tar": "^8.1.0",
     "three": "^0.169.0"
   },
   "devDependencies": {

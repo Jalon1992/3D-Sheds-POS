@@ -52,8 +52,8 @@ const dir = mkdtempSync(join(tmpdir(), 'flicker-'));
             const s = window.__shed.scene, g = s.geo, R = Math.max(g.W, g.D) * 1.9 * v.r + 6, ty = (g.floorY || 0.75) + g.H * 0.5;
             if (v.door) {   // front wall faces +z
               const fy = (g.floorY || 0.75) + 3.4;
-              s.controls.target.set(0, fy, g.D / 2);
-              s.camera.position.set(Math.sin(v.a) * v.R + k * 0.011, fy + 0.6 + k * 0.007, g.D / 2 + Math.cos(v.a) * v.R - k * 0.009);
+              s.controls.target.set(0, fy, (g.zc || 0) + g.D / 2);
+              s.camera.position.set(Math.sin(v.a) * v.R + k * 0.011, fy + 0.6 + k * 0.007, (g.zc || 0) + g.D / 2 + Math.cos(v.a) * v.R - k * 0.009);
               s.controls.update(); return;
             }
             const cx = v.corner ? Math.sign(Math.cos(v.a)) * g.W / 2 : 0, cz = v.corner ? Math.sign(Math.sin(v.a)) * g.D / 2 : 0, y = v.corner ? 1.2 : ty;
