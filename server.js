@@ -339,8 +339,8 @@ v1.post('/quotes/:id/resend', (req, res) => {
 
 // ---- Generic CRUD for catalog + webhooks
 const TABLES = {
-  styles: ['skid_size', 'skid_count', 'skid_spacing', 'name', 'description', 'image_url', 'roof_type', 'ridge_axis', 'wall_height', 'roof_pitch', 'roof_pitch_lower', 'roof_pitch_back', 'gambrel_break', 'gambrel_lower_len', 'gambrel_upper_len', 'rake_tail', 'overhang', 'gable_overhang', 'overhang_right', 'fascia_size', 'rake_size', 'metal_rake_size', 'metal_rake_leg', 'roof_edge', 'rake_cap_size', 'drip_edge_size', 'drip_edge_color', 'corner_trim', 'casing_trim', 'siding_type', 'trim_type', 'roof_material', 'roof_choices', 'available_options', 'standard_options', 'default_colors', 'active', 'sort'],
-  sizes: ['style_id', 'width', 'depth', 'price', 'hip_len', 'upper_len', 'skid_size', 'skid_count', 'skid_spacing', 'active', 'sort'],
+  styles: ['skid_size', 'skid_count', 'skid_spacing', 'name', 'description', 'image_url', 'roof_type', 'ridge_axis', 'wall_height', 'roof_pitch', 'roof_pitch_lower', 'roof_pitch_back', 'gambrel_break', 'gambrel_lower_len', 'gambrel_upper_len', 'rake_tail', 'overhang', 'gable_overhang', 'overhang_right', 'fascia_size', 'rake_size', 'metal_rake_size', 'metal_rake_leg', 'roof_edge', 'rake_cap_size', 'drip_edge_size', 'drip_edge_color', 'corner_trim', 'casing_trim', 'porch_type', 'porch_depth', 'kennel_pens', 'kennel_fence', 'siding_type', 'trim_type', 'roof_material', 'roof_choices', 'available_options', 'standard_options', 'default_colors', 'active', 'sort'],
+  sizes: ['style_id', 'width', 'depth', 'price', 'hip_len', 'upper_len', 'skid_size', 'skid_count', 'skid_spacing', 'porch_depth', 'kennel_pens', 'active', 'sort'],
   colors: ['name', 'hex', 'category', 'uses', 'material', 'price', 'active', 'sort'],
   options: ['name', 'description', 'category', 'kind', 'placement', 'swap_group', 'width', 'height', 'depth', 'elevation', 'gable_mode', 'package_items', 'package_only', 'grid_top', 'grid_bottom', 'length_choices', 'only_styles', 'garage_panel', 'door_color_mode', 'door_color_id', 'door_colors', 'garage_windows', 'insulated', 'slanted_corners', 'no_corner_trim', 'trim_frame', 'price', 'price_unit', 'model_url', 'image_url', 'plan_label', 'max_qty', 'active', 'sort'],
   webhooks: ['name', 'url', 'events', 'secret', 'headers', 'active'],
@@ -362,6 +362,10 @@ function clean(table, body) {
     else if (JSON_COLS.has(k) && typeof v !== 'string') v = JSON.stringify(v ?? (k === 'headers' || k === 'default_colors' ? {} : []));
     if ((k === 'skid_size') && !['4x4', '4x6', '6x6'].includes(v)) v = null;
     if (k === 'garage_panel' && !['standard', 'carriage'].includes(v)) v = null;
+    if (k === 'porch_type' && !['porch', 'kennel'].includes(v)) v = null;
+    if (k === 'kennel_fence' && !['wire', 'chain'].includes(v)) v = null;
+    if (k === 'porch_depth') v = Number(v) > 0 ? Math.min(20, Number(v)) : null;
+    if (k === 'kennel_pens') v = Number(v) >= 1 ? Math.min(6, Math.round(Number(v))) : null;
     if (k === 'door_color_mode' && !['fixed', 'custom'].includes(v)) v = null;
     if (k === 'door_color_id') v = get('SELECT id FROM colors WHERE id = ?', Number(v))?.id ?? null;
     if (['garage_windows', 'insulated', 'slanted_corners', 'no_corner_trim', 'trim_frame'].includes(k)) v = v === true || v === 1 || v === '1' || v === 'on' || v === 'true' ? 1 : 0;   // on/off flags: only ever 0 or 1
@@ -700,7 +704,7 @@ admin.post('/duplicate/:table/:id', (req, res) => {
   const keys = Object.keys(row);
   const id = Number(run(`INSERT INTO ${t} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, ...keys.map(k => row[k])).lastInsertRowid);
   if (t === 'styles') for (const z of db.prepare('SELECT * FROM sizes WHERE style_id = ?').all(Number(req.params.id)))
-    run('INSERT INTO sizes (style_id, width, depth, price, active, sort, hip_len, upper_len, skid_count, skid_spacing, skid_size) VALUES (?,?,?,?,?,?,?,?,?,?,?)', id, z.width, z.depth, z.price, z.active, z.sort, z.hip_len ?? null, z.upper_len ?? null, z.skid_count ?? null, z.skid_spacing ?? null, z.skid_size ?? null);
+    run('INSERT INTO sizes (style_id, width, depth, price, active, sort, hip_len, upper_len, skid_count, skid_spacing, skid_size, porch_depth, kennel_pens) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', id, z.width, z.depth, z.price, z.active, z.sort, z.hip_len ?? null, z.upper_len ?? null, z.skid_count ?? null, z.skid_spacing ?? null, z.skid_size ?? null, z.porch_depth ?? null, z.kennel_pens ?? null);
   // options limited to the original style (e.g. coop parts) are offered on the copy too
   if (t === 'styles') for (const o of db.prepare('SELECT id, only_styles FROM options WHERE only_styles IS NOT NULL').all()) {
     let list; try { list = JSON.parse(o.only_styles); } catch { continue; }
@@ -719,8 +723,9 @@ admin.put('/styles/:id/sizes', (req, res) => {
     const len = v => (Number(v) > 0 ? Number(v) : null);
     const lum = ['4x4', '4x6', '6x6'].includes(z.skid_size) ? z.skid_size : null;
     const cnt = Number(z.skid_count) >= 1 ? Math.min(12, Math.round(Number(z.skid_count))) : null, sp = Number(z.skid_spacing) > 0 ? Math.min(240, Number(z.skid_spacing)) : null;
-    if (z.id && get('SELECT id FROM sizes WHERE id=? AND style_id=?', Number(z.id), sid)) { run('UPDATE sizes SET width=?, depth=?, price=?, active=?, sort=?, hip_len=?, upper_len=?, skid_count=?, skid_spacing=?, skid_size=? WHERE id=? AND style_id=?', w, d, Number(z.price) || 0, on ? 1 : 0, i, len(z.hip_len), len(z.upper_len), cnt, sp, lum, Number(z.id), sid); keep.push(Number(z.id)); }
-    else keep.push(Number(run('INSERT INTO sizes (style_id, width, depth, price, active, sort, hip_len, upper_len, skid_count, skid_spacing, skid_size) VALUES (?,?,?,?,?,?,?,?,?,?,?)', sid, w, d, Number(z.price) || 0, on ? 1 : 0, i, len(z.hip_len), len(z.upper_len), cnt, sp, lum).lastInsertRowid));
+    const pd = Number(z.porch_depth) > 0 ? Math.min(20, Number(z.porch_depth)) : null, pens = Number(z.kennel_pens) >= 1 ? Math.min(6, Math.round(Number(z.kennel_pens))) : null;
+    if (z.id && get('SELECT id FROM sizes WHERE id=? AND style_id=?', Number(z.id), sid)) { run('UPDATE sizes SET width=?, depth=?, price=?, active=?, sort=?, hip_len=?, upper_len=?, skid_count=?, skid_spacing=?, skid_size=?, porch_depth=?, kennel_pens=? WHERE id=? AND style_id=?', w, d, Number(z.price) || 0, on ? 1 : 0, i, len(z.hip_len), len(z.upper_len), cnt, sp, lum, pd, pens, Number(z.id), sid); keep.push(Number(z.id)); }
+    else keep.push(Number(run('INSERT INTO sizes (style_id, width, depth, price, active, sort, hip_len, upper_len, skid_count, skid_spacing, skid_size, porch_depth, kennel_pens) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', sid, w, d, Number(z.price) || 0, on ? 1 : 0, i, len(z.hip_len), len(z.upper_len), cnt, sp, lum, pd, pens).lastInsertRowid));
   }
   run(`DELETE FROM sizes WHERE style_id = ? ${keep.length ? `AND id NOT IN (${keep.join(',')})` : ''}`, sid);
   res.json(all('SELECT * FROM sizes WHERE style_id = ? ORDER BY sort', sid));
