@@ -1,6 +1,6 @@
 // To-scale exterior elevations (front / right / back / left) as standalone SVG strings.
 // Built from the same geometry as the 3D model, so openings, pitches and overhangs match exactly.
-import { shedGeometry, resolvePlacement, FLOOR_Y, rakeTailLevel } from './geometry.js';
+import { shedGeometry, resolvePlacement, FLOOR_Y, rakeTailLevel, doorSwing } from './geometry.js';
 import { roofingList } from './pricing.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -179,7 +179,14 @@ export function elevationSVG(catalog, config, wall, opts = {}) {
         } else if (kind === 'door_glass') o.push(`<rect x="${x0 + wpx * 0.18}" y="${y0 + hpx * 0.08}" width="${wpx * 0.64}" height="${hpx * 0.4}" fill="#dfe8ee" stroke="#1d2624" stroke-opacity=".6"/>`);
         else { o.push(`<rect x="${x0 + wpx * 0.15}" y="${y0 + hpx * 0.08}" width="${wpx * 0.7}" height="${hpx * 0.36}" fill="none" stroke="#1d2624" stroke-opacity=".5"/><rect x="${x0 + wpx * 0.15}" y="${y0 + hpx * 0.54}" width="${wpx * 0.7}" height="${hpx * 0.36}" fill="none" stroke="#1d2624" stroke-opacity=".5"/>`); }
         if (Number(o2.slanted_corners)) { const c = Math.min(0.85, Math.max(0.4, p.w * 0.09)) * S; o.push(`<path d="M${x0} ${y0}h${c}L${x0} ${y0 + c}ZM${x1} ${y0}h${-c}L${x1} ${y0 + c}Z" fill="#ffffff" stroke="#1d2624" stroke-width="1.2"/>`); }
-        if (kind !== 'door_rollup' && kind !== 'door_garage') o.push(`<circle cx="${kind === 'door_carriage_double' || kind === 'door_panel_double' ? (x0 + x1) / 2 + 9 : kind === 'door_double' || kind === 'door_french' ? (x0 + x1) / 2 + 7 : kind === 'door_panel' || kind === 'door_carriage_right' || kind === 'door_coop' ? x0 + 9 : x1 - 9}" cy="${y0 + hpx * 0.53}" r="3" fill="#1d2624"/>`);
+        const ds = doorSwing(o2, it);
+        if (kind !== 'door_rollup' && kind !== 'door_garage') o.push(`<circle cx="${kind === 'door_carriage_double' || kind === 'door_panel_double' ? (x0 + x1) / 2 + 9 : kind === 'door_double' || kind === 'door_french' ? (x0 + x1) / 2 + 7 : ds?.hinge === 'right' ? x0 + 9 : x1 - 9}" cy="${y0 + hpx * 0.53}" r="3" fill="#1d2624"/>`);
+        // swing mark: dashed lines meeting on the hinge side (solid-dash = swings out toward you, dotted = swings in)
+        if (ds) for (let L = 0; L < ds.leaves; L++) {
+          const a = ds.leaves === 2 ? x0 + L * wpx / 2 : x0, b = ds.leaves === 2 ? a + wpx / 2 : x1;
+          const hx = ds.leaves === 2 ? (L ? b : a) : ds.hinge === 'right' ? b : a, lx = hx === a ? b : a;
+          o.push(`<path d="M${lx} ${y0 + 3}L${hx} ${y0 + hpx / 2}L${lx} ${y1 - 3}" fill="none" stroke="#1d2624" stroke-opacity=".55" stroke-width="1" stroke-dasharray="${ds.swing === 'out' ? '7 4' : '2 3'}"/>`);
+        }
       } else if (kind === 'dog_door') {
         o.push(`<rect x="${x0}" y="${y0}" width="${wpx}" height="${hpx}" fill="#eef0ef" stroke="#1d2624" stroke-width="1.4"/><line x1="${x0 + wpx * 0.3}" y1="${y0 + 4}" x2="${x1 - wpx * 0.3}" y2="${y0 + 4}" stroke="#1d2624" stroke-width="2"/>`);
       } else if (kind === 'pop_door') {

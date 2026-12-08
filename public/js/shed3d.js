@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { shedGeometry, resolvePlacement, FLOOR_Y, WALL_T, rakeTailLevel } from './shared/geometry.js';
+import { shedGeometry, resolvePlacement, FLOOR_Y, WALL_T, rakeTailLevel, doorSwing } from './shared/geometry.js';
 import { doorColorId } from './shared/pricing.js';
 
 const T = WALL_T;
@@ -1581,6 +1581,7 @@ export class ShedScene {
       }
       const model = buildKind(o.kind || 'box', kindW, kindH, kindD, MI, { floorY: y0, opt: o, elev: p.elev, item: it });
       if (Number(o.slanted_corners) && o.placement === 'opening') slantCorners(model, kindW, kindH, M);
+      if (doorSwing(o, it)?.mirrored) model.scale.x = -1;   // hinges on the other side: the same door, mirrored
       holder.add(model);
       if (o.model_url) {
         loadGLB(o.model_url).then(src => {
