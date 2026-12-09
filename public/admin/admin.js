@@ -398,6 +398,8 @@ const STYLE_FIELDS = () => [
   { key: 'porch_type', label: 'Front porch', type: 'select', full: true, options: [['', 'None'], ['porch', 'Covered porch on the front (posts, beam, deck)'], ['kennel', 'Dog kennel: covered run on the front with fenced runs, a gate and a dog door each']], help: 'The porch is on the front gable end, under the main roof, so the roof must run front to back ("Ridge runs" front to back). Sizes are the whole footprint: a 10x16 with a 4\' porch is 12\' inside + 4\' porch.' },
   { key: 'porch_depth', label: 'Porch / run depth (ft)', type: 'number', step: '0.5', ph: '4', help: 'How far the front wall sits back. Can be set per size in the sizes table.' },
   { key: 'kennel_pens', label: 'Kennel: runs side by side', type: 'number', step: '1', ph: 'auto', help: 'Blank = about one per 4½ ft of width (8\' and 10\' wide: 2, 12\': 3). Can be set per size. A standard Dog Door on the front puts one in every run.' },
+  { key: 'porch_beam', label: 'Porch beam height (in)', type: 'number', step: '0.25', ph: '7.25', help: 'The trim board across the front under the gable, and along the sides. Blank = 7¼".' },
+  { key: 'porch_post', label: 'Porch post width (in)', type: 'number', step: '0.25', ph: '5.5', help: 'Square corner posts (and kennel run posts). Blank = 5½".' },
   { key: 'kennel_fence', label: 'Kennel fencing', type: 'select', options: [['wire', 'Black welded wire'], ['chain', 'Galvanized chain link']] },
   { type: 'section', label: 'Trim sizes (inches)' },
   { key: 'fascia_size', label: 'Fascia height (in)', type: 'number', step: '0.25', ph: '5.5', help: 'Board along the eaves. Trim color.' },

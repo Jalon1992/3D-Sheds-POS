@@ -20,7 +20,9 @@ export function porchInfo(style, size) {
   if (!(depth >= 1)) return null;
   const W = Number(size.width) || 8;
   const pens = type !== 'kennel' ? 0 : Math.max(1, Math.min(6, Math.round(Number(size.kennel_pens) || Number(style.kennel_pens) || Math.max(1, Math.round(W / 4.5)))));
-  return { type, depth, pens, fence: style.kennel_fence === 'chain' ? 'chain' : 'wire' };
+  const inch = (v, d) => (Number(v) > 0 ? Math.min(16, Math.max(2, Number(v))) : d) / 12;
+  // beam = height of the beams over the porch (front one under the gable), post = width of the square posts
+  return { type, depth, pens, fence: style.kennel_fence === 'chain' ? 'chain' : 'wire', beam: inch(style.porch_beam, 7.25), post: inch(style.porch_post, 5.5) };
 }
 /** Hinged doors: which way they swing. Single doors have a hinge side as seen from OUTSIDE (the model's own side is
  *  below; the other side is drawn mirrored); double doors hinge on both outer edges. Per door on a quote
