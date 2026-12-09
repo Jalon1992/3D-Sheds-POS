@@ -226,7 +226,7 @@ export function elevationSVG(catalog, config, wall, opts = {}) {
   }
   // --- porch / kennel run: posts and beams (trim), and the runs' wire fencing and gates
   if (porch) {
-    const pw = 0.46, hdr = 0.75, ox = 0.03, yT = F + H - hdr, trimR = (a, b, y0, y1) => o.push(`<rect x="${X(a)}" y="${Y(y1)}" width="${(b - a) * S}" height="${(y1 - y0) * S}" fill="#ffffff" stroke="#1d2624" stroke-width="1.2"/>`);
+    const pw = porch.post, hdr = porch.beam, ox = 0.03, yT = F + H - hdr, trimR = (a, b, y0, y1) => o.push(`<rect x="${X(a)}" y="${Y(y1)}" width="${(b - a) * S}" height="${(y1 - y0) * S}" fill="#ffffff" stroke="#1d2624" stroke-width="1.2"/>`);
     const fence = (a, b, y0, y1) => o.push(`<rect x="${X(a)}" y="${Y(y1)}" width="${(b - a) * S}" height="${(y1 - y0) * S}" fill="url(#mesh${wall})" stroke="#1d2624" stroke-width="1.6"/>`);
     if (wall === 'front') {
       const posts = [-L / 2 - ox + pw / 2, L / 2 + ox - pw / 2]; for (let k = 1; k < porch.pens; k++) posts.push(-L / 2 + L * k / porch.pens);
