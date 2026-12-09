@@ -625,6 +625,17 @@ test('quote wording: no tax rate says "Tax not included"; no delivery fee shows 
   await setS({ delivery_note: 'Free delivery within 50 miles' });
 });
 
+test('sizes are always kept smallest to largest (width, then depth)', async () => {
+  const st = (await admin.get('/api/admin/catalog')).data.styles[0];
+  const orig = (await admin.get(`/api/v1/sizes?style_id=${st.id}`)).data;
+  const shuffled = [...orig].reverse().concat([{ width: 6, depth: 10, price: 999, active: 1 }, { width: 8, depth: 14, price: 999, active: 1 }]);
+  const saved = (await admin.put(`/api/admin/styles/${st.id}/sizes`, shuffled)).data;
+  const key = z => z.width * 1000 + z.depth;
+  assert.deepEqual(saved.map(key), [...saved].sort((a, b) => key(a) - key(b)).map(key));
+  assert.deepEqual(saved.map(z => z.sort), saved.map((_, i) => i));
+  await admin.put(`/api/admin/styles/${st.id}/sizes`, orig);
+});
+
 test('door swing: in/out and hinge side per door type (admin) and per door (quote); shown on lines and drawings', async () => {
   const cat = (await anon.get('/api/v1/catalog')).data;
   const { doorSwing } = await import('../public/js/shared/geometry.js');

@@ -719,7 +719,9 @@ admin.put('/styles/:id/sizes', (req, res) => {
   // Replace the full size list of a style in one go (used by the admin size grid)
   const sid = Number(req.params.id);
   const keep = [];
-  for (const [i, z] of (req.body || []).entries()) {
+  // always kept smallest to largest: by width, then depth (an 8x16 comes before a 10x12)
+  const list = (Array.isArray(req.body) ? req.body : []).slice().sort((a, b) => (Number(a.width) - Number(b.width)) || (Number(a.depth) - Number(b.depth)));
+  for (const [i, z] of list.entries()) {
     const w = Number(z.width), d = Number(z.depth);
     if (!w || !d) continue;
     const on = !(z.active === false || z.active === 0 || z.active === '0');

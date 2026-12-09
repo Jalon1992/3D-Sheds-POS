@@ -562,7 +562,16 @@ function styleEditor(style) {
           redrawAvail();
         }
       });
-      root.addEventListener('change', e => { const d = e.target.dataset; if (d.std !== undefined) { stds[d.std][d.k] = stdVal(d.k, e.target); if (d.k === 'option_id') redrawStd(); else later(); } if (d.sz !== undefined && d.k === 'active') sizes[d.sz].active = e.target.checked ? 1 : 0; });
+      root.addEventListener('change', e => { const d = e.target.dataset; if (d.std !== undefined) { stds[d.std][d.k] = stdVal(d.k, e.target); if (d.k === 'option_id') redrawStd(); else later(); } if (d.sz !== undefined && d.k === 'active') sizes[d.sz].active = e.target.checked ? 1 : 0;
+      });
+      // sizes stay smallest to largest (width, then depth): re-sorted once you leave a size's row, so a row
+      // doesn't jump away between typing its width and its depth
+      root.addEventListener('focusout', e => {
+        const row = e.target.dataset?.sz; if (row === undefined) return;
+        if (e.relatedTarget?.dataset?.sz === row) return;
+        const cur = sizes[previewIdx], order = sizes.slice().sort((a, b) => ((Number(a.width) || 999) - (Number(b.width) || 999)) || ((Number(a.depth) || 999) - (Number(b.depth) || 999)));
+        if (order.some((z, i) => z !== sizes[i])) { sizes.splice(0, sizes.length, ...order); previewIdx = Math.max(0, sizes.indexOf(cur)); setTimeout(redrawSizes); }
+      });
       root.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.id === 'addSize') { const l = sizes.at(-1) || { width: 8, depth: 8, price: 0 }; sizes.push({ width: l.width, depth: Number(l.depth) + 2, price: l.price, active: 1 }); redrawSizes(); }
