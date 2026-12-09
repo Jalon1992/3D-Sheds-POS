@@ -73,7 +73,7 @@ export function floorPlanSVG(catalog, config, meta = {}) {
 
   // Porch / kennel run in front of the set-back front wall: deck boards, posts, and the runs' fences and gates
   if (porch) {
-    const pw = 0.46, x0 = X(-W / 2), x1 = X(W / 2);
+    const pw = porch.post, x0 = X(-W / 2), x1 = X(W / 2);
     out.push(`<rect x="${x0}" y="${Z(zw)}" width="${W * S}" height="${P * S}" fill="#f3e7cf" stroke="#1d2624" stroke-width="1.2"/>`);
     for (let x = -W / 2 + 0.48; x < W / 2; x += 0.48) out.push(`<line x1="${X(x)}" y1="${Z(zw) + 1}" x2="${X(x)}" y2="${Z(D / 2) - 1}" stroke="#c9b48c" stroke-width="1"/>`);
     const posts = [-W / 2 + pw / 2, W / 2 - pw / 2]; for (let k = 1; k < porch.pens; k++) posts.push(-W / 2 + W * k / porch.pens);

@@ -1122,19 +1122,21 @@ export class ShedScene {
     const solid = m => { m.userData.solid = true; return m; };
     const plain = sidingPlain(M);
     // rim under the deck (siding colour, like the walls) and the deck boards
-    solid(box(W, FRAME_H - 0.09, P, plain, 0, -FRAME_H / 2 - 0.045, zw + P / 2, pg));
+    solid(box(W, FRAME_H - 0.09, P, sidingFor(M, W, FRAME_H), 0, -FRAME_H / 2 - 0.045, zw + P / 2, pg));
     const dt = deckTex(), top = tiled(dt, W + 0.04, P + 0.04);
     const deckTop = new THREE.MeshStandardMaterial({ map: top, roughness: 0.85 });
     const deckEdge = M.lumber || (M.lumber = new THREE.MeshStandardMaterial({ color: 0xffffff, map: lumberTex(), roughness: 0.75 }));
     solid(box(W + 0.04, 0.09, P + 0.04, [deckEdge, deckEdge, deckTop, deckEdge, deckEdge, deckEdge], 0, -0.045, zw + P / 2 + 0.02, pg)).castShadow = false;
     // posts (5 1/2" square) at the front corners; beams on top of them; the front gable sits on the front beam
-    const pw = 0.46, hdr = 0.75, hd = 0.3, ox = 0.03, postH = H - hdr;
+    const pw = porch.post, hdr = porch.beam, hd = 0.3, ox = 0.03, postH = H - hdr;
     const postXs = [-W / 2 - ox + pw / 2, W / 2 + ox - pw / 2];
     const pens = porch.type === 'kennel' ? porch.pens : 0;
     for (let k = 1; k < pens; k++) postXs.push(-W / 2 + W * k / pens);
     for (const x of postXs) solid(box(pw, postH, pw, M.trim, x, postH / 2, zf + ox - pw / 2, pg));
-    solid(box(W + 2 * ox, hdr + 0.06, hd, M.trim, 0, H - hdr / 2 + 0.03, zf + ox - hd / 2, pg));              // front beam
-    for (const sx of [-1, 1]) solid(box(hd, hdr, zf + ox - hd - zw, M.trim, sx * (W / 2 + ox - hd / 2), H - hdr / 2, (zw + zf + ox - hd) / 2, pg));   // side beams
+    // beams: trim colour outside and underneath, siding colour on the faces inside the porch (box faces: +x -x +y -y +z -z)
+    const inSide = sidingFor(M, W, hdr), sideLen = zf + ox - hd - zw;
+    solid(box(W + 2 * ox, hdr + 0.06, hd, [M.trim, M.trim, M.trim, M.trim, M.trim, inSide], 0, H - hdr / 2 + 0.03, zf + ox - hd / 2, pg));   // front beam
+    for (const sx of [-1, 1]) solid(box(hd, hdr, sideLen, sx > 0 ? [M.trim, sidingFor(M, sideLen, hdr), M.trim, M.trim, M.trim, M.trim] : [sidingFor(M, sideLen, hdr), M.trim, M.trim, M.trim, M.trim, M.trim], sx * (W / 2 + ox - hd / 2), H - hdr / 2, (zw + zf + ox - hd) / 2, pg));   // side beams
     // gable over the front: siding from the beam up to the roof, same profile as the walls
     const shp = new THREE.Shape(), pts = geo.profileUs('front').sort((a, b) => a[0] - b[0]);
     shp.moveTo(-W / 2, H); for (const [u, h] of pts) shp.lineTo(Math.max(-W / 2, Math.min(W / 2, u)), h); shp.lineTo(W / 2, H); shp.lineTo(-W / 2, H);
@@ -1147,7 +1149,10 @@ export class ShedScene {
     }
     // ceiling over the porch (between the beams)
     const cw = W + 2 * ox - 2 * hd, cd = zf + ox - hd - zw;
-    const ceil = solid(new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), plain));
+    // siding panels, like the walls. Facing down it only gets the grass-green bounce light, so it's lifted with a
+    // little of its own colour to read as the siding colour in the shade of the porch
+    const cm = sidingFor(M, cw, cd); cm.color.multiplyScalar(0.3); cm.emissive = M.siding.color.clone(); cm.emissiveMap = cm.map; cm.emissiveIntensity = 0.62;
+    const ceil = solid(new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), cm));
     ceil.rotation.x = Math.PI / 2; ceil.position.set(0, H - 0.02, zw + cd / 2); ceil.receiveShadow = true; pg.add(ceil);
     if (!pens) return;
 
