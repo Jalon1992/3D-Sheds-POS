@@ -1,7 +1,7 @@
 // Floor plan generator (top-down, to scale). Returns a standalone SVG string.
 // Shared between browser (customer download) and server (API / admin download).
 import { wallPoint, wallLength, roofingList } from './pricing.js';
-import { itemSize, skidLayout, porchInfo } from './geometry.js';
+import { itemSize, skidLayout, porchInfo, doorSwing } from './geometry.js';
 
 /** "3 skids (4x4), 45\" on centre" for drawings and production notes */
 export function skidNote(style, size) {
@@ -28,7 +28,9 @@ export function floorPlanSVG(catalog, config, meta = {}) {
   const W = size.width, D = size.depth;   // the whole footprint (porch included)
   const porch = porchInfo(style, size), P = porch?.depth || 0, zc = -P / 2, zw = D / 2 - P;   // zw = the set-back front wall
   const S = 40;                         // px per foot
-  const groundExtra = Math.max(porch?.type === 'kennel' ? 3.6 * S : 0, ...(config.items || []).map(it => optById[it.option_id]).filter(o => o && o.placement === 'ground').map(o => (o.depth || 3) * S));   // room for ramps / kennel gates swinging out
+  const outSwing = it => { const o = optById[it.option_id], sw = doorSwing(o, it); return sw?.swing === 'out' ? (Number(it.w) || o.width || 3) / sw.leaves * S + 18 : 0; };
+  const groundExtra = Math.max(porch?.type === 'kennel' ? 3.6 * S : 0, ...(config.items || []).map(it => outSwing(it)),
+    ...(config.items || []).map(it => optById[it.option_id]).filter(o => o && o.placement === 'ground').map(o => (o.depth || 3) * S));   // room for ramps, doors swinging out, kennel gates
   const margin = 210 + groundExtra, titleH = 120;
   const vbW = W * S + margin * 2, vbH = D * S + margin * 2 + titleH;
   const ox = margin + (W * S) / 2, oz = margin + (D * S) / 2;  // world (0,0) in svg
@@ -94,7 +96,7 @@ export function floorPlanSVG(catalog, config, meta = {}) {
   }
 
   // Items
-  const elec = new Set();
+  const elec = new Set(), placed = [];   // placed: label boxes so far
   for (const { it, o } of items) {
     const kind = o.kind || '';
     if (o.placement === 'opening') {
@@ -120,15 +122,15 @@ export function floorPlanSVG(catalog, config, meta = {}) {
           out.push(`<line x1="${-w / 2}" y1="0" x2="${w / 2}" y2="0" stroke="#1d2624" stroke-width="2" stroke-dasharray="6 4"/>`);
           out.push(`<rect x="${-w / 2}" y="${-T / 2}" width="${w}" height="${T}" fill="none" stroke="#1d2624" stroke-width="1"/>`);
         } else {
-          const leaves = (kind === 'door_double' || kind === 'door_french' || kind === 'door_carriage_double' || kind === 'door_panel_double') ? 2 : 1;
-          const lw = w / leaves;
+          const ds = doorSwing(o, it) || { leaves: 1, swing: 'in', hinge: 'left' };
+          const leaves = ds.leaves, lw = w / leaves, sg = ds.swing === 'out' ? 1 : -1;   // local +y = outside
           out.push(`<line x1="${-w / 2}" y1="0" x2="${w / 2}" y2="0" stroke="#fff" stroke-width="${T + 2}"/>`);
           for (let k = 0; k < leaves; k++) {
-            // swing inward (local -y)
-            const hinge = leaves === 2 ? (k === 0 ? -w / 2 : w / 2) : (kind === 'door_panel' || kind === 'door_carriage_right' || kind === 'door_coop' ? w / 2 : -w / 2);
-            const dir = hinge < 0 ? 1 : -1;
-            out.push(`<line x1="${hinge}" y1="${-T / 2}" x2="${hinge}" y2="${-T / 2 - lw}" stroke="#1d2624" stroke-width="3"/>`);
-            out.push(`<path d="M ${hinge} ${-T / 2 - lw} A ${lw} ${lw} 0 0 ${dir > 0 ? 1 : 0} ${hinge + dir * lw} ${-T / 2}" fill="none" stroke="#1d2624" stroke-width="1.2" stroke-dasharray="4 3"/>`);
+            // the leaf drawn open (square to the wall) on its hinge, and its swing arc back to the latch side
+            const hinge = leaves === 2 ? (k === 0 ? -w / 2 : w / 2) : (ds.hinge === 'right' ? w / 2 : -w / 2);
+            const dir = hinge < 0 ? 1 : -1, y0 = sg * T / 2, y1 = sg * (T / 2 + lw);
+            out.push(`<line x1="${hinge}" y1="${y0}" x2="${hinge}" y2="${y1}" stroke="#1d2624" stroke-width="3"/>`);
+            out.push(`<path d="M ${hinge} ${y1} A ${lw} ${lw} 0 0 ${(dir > 0) === (sg < 0) ? 1 : 0} ${hinge + dir * lw} ${y0}" fill="none" stroke="#1d2624" stroke-width="1.2" stroke-dasharray="4 3"/>`);
           }
         }
       } else if (kind === 'dog_door') {
@@ -144,10 +146,17 @@ export function floorPlanSVG(catalog, config, meta = {}) {
       // a window above an outside nest box: its label goes past the box; the nest box is labelled inside its outline
       if (kind === 'nest_box') { const dd = Math.max(0.8, Number(o.depth) || 1.33) * S; out.push(`<text x="${X(p.x) + p.nx * (T / 2 + dd / 2)}" y="${Z(p.z) + p.nz * (T / 2 + dd / 2) + 4}" font-size="11" text-anchor="middle" fill="#3b4744" transform="rotate(${p.nx ? -90 : 0} ${X(p.x) + p.nx * (T / 2 + dd / 2)} ${Z(p.z) + p.nz * (T / 2 + dd / 2)})">${esc(shortName(o))}</text>`); continue; }
       const nest = items.find(r => r.o.kind === 'nest_box' && r.it.wall === it.wall && Math.abs((r.it.offset || 0) - (it.offset || 0)) < iw(r.o, r.it) / 2 + 0.2);
-      const push = nest ? Math.max(0.8, Number(nest.o.depth) || 1.33) * S : 0;
+      // a door opening out (this one, or one under this item, e.g. a vent above it): label past its swing
+      const swingOut = Math.max(0, ...items.filter(r => r.it.wall === it.wall && Math.abs((r.it.offset || 0) - (it.offset || 0)) < iw(r.o, r.it) / 2 + iw(o, it) / 2)
+        .map(r => { const sw = doorSwing(r.o, r.it); return sw?.swing === 'out' ? (iw(r.o, r.it) / sw.leaves) * S + 4 : 0; }));
+      const push = Math.max(nest ? Math.max(0.8, Number(nest.o.depth) || 1.33) * S : 0, swingOut);
       const lp = { x: X(p.x) + p.nx * (22 + push), z: Z(p.z) + p.nz * (30 + push) };
-      const anchor = p.nx < 0 ? 'end' : p.nx > 0 ? 'start' : 'middle';
-      out.push(`<text x="${lp.x}" y="${lp.z + 4}" font-size="12" text-anchor="${anchor}" fill="#3b4744">${esc(shortName(o) + (it.gable || o.gable_mode === 'only' ? ' (in gable)' : ''))}</text>`);
+      const anchor = p.nx < 0 ? 'end' : p.nx > 0 ? 'start' : 'middle', txt = shortName(o) + (it.gable || o.gable_mode === 'only' ? ' (in gable)' : '');
+      // two labels on the same spot (a vent over a door): stack them outward instead of printing one over the other
+      const tw = txt.length * 6.3, span = x => (anchor === 'middle' ? [x - tw / 2, x + tw / 2] : anchor === 'start' ? [x, x + tw] : [x - tw, x]);
+      for (let k = 0; k < 8 && placed.some(q => Math.abs(q.z - lp.z) < 15 && span(lp.x)[0] < q.b && q.a < span(lp.x)[1]); k++) { lp.z += (p.nz || 1) * 16; }
+      placed.push({ z: lp.z, a: span(lp.x)[0], b: span(lp.x)[1] });
+      out.push(`<text x="${lp.x}" y="${lp.z + 4}" font-size="12" text-anchor="${anchor}" fill="#3b4744">${esc(txt)}</text>`);
       continue;
     }
     if (o.placement === 'wall_interior' || o.placement === 'floor') {
@@ -208,9 +217,11 @@ export function floorPlanSVG(catalog, config, meta = {}) {
   if (porch) out.push(dimLine(dimX + 60, Z(zw), dimX + 60, Z(D / 2), fmtFt(P), true));
   // Wall labels
   out.push(`<text x="${X(0)}" y="${Z(D / 2) + 56 + groundExtra}" font-size="13" font-weight="bold" text-anchor="middle" fill="${accent}" letter-spacing="2">FRONT</text>`);
-  out.push(`<text x="${X(0)}" y="${Z(-D / 2) - 52}" font-size="13" font-weight="bold" text-anchor="middle" fill="#7d8885" letter-spacing="2">BACK</text>`);
-  out.push(`<text x="${X(W / 2) + 175}" y="${Z(0)}" font-size="13" font-weight="bold" text-anchor="middle" fill="#7d8885" letter-spacing="2" transform="rotate(90 ${X(W / 2) + 175} ${Z(0)})">RIGHT</text>`);
-  out.push(`<text x="${X(-W / 2) - 160}" y="${Z(0)}" font-size="13" font-weight="bold" text-anchor="middle" fill="#7d8885" letter-spacing="2" transform="rotate(-90 ${X(-W / 2) - 160} ${Z(0)})">LEFT</text>`);
+  out.push(`<text x="${X(0)}" y="${Z(-D / 2) - 52 - Math.max(0, ...(config.items || []).filter(i => i.wall === 'back').map(outSwing))}" font-size="13" font-weight="bold" text-anchor="middle" fill="#7d8885" letter-spacing="2">BACK</text>`);
+  const sideOut = w => Math.min(0, -Math.max(0, ...(config.items || []).filter(i => i.wall === w).map(outSwing)) + 40);   // past a door swinging out
+  const rx = X(W / 2) + 175 - sideOut('right'), lx = X(-W / 2) - 160 + sideOut('left');
+  out.push(`<text x="${rx}" y="${Z(0)}" font-size="13" font-weight="bold" text-anchor="middle" fill="#7d8885" letter-spacing="2" transform="rotate(90 ${rx} ${Z(0)})">RIGHT</text>`);
+  out.push(`<text x="${lx}" y="${Z(0)}" font-size="13" font-weight="bold" text-anchor="middle" fill="#7d8885" letter-spacing="2" transform="rotate(-90 ${lx} ${Z(0)})">LEFT</text>`);
 
   // Title block
   const ty = vbH - titleH + 10;
@@ -220,7 +231,7 @@ export function floorPlanSVG(catalog, config, meta = {}) {
   const who = [c.first_name, c.last_name].filter(Boolean).join(' ');
   out.push(`<text x="24" y="${ty + 54}" font-size="13" fill="#3b4744">${esc(settings.company_name || '')}${who ? ' · Prepared for ' + esc(who) : ''}${meta.quote_number ? ' · Quote ' + esc(meta.quote_number) : ''}</text>`);
   const roofName = (roofingList(catalog).find(r => r.key === config.roof_material) || {}).name;
-  out.push(`<text x="24" y="${ty + 74}" font-size="12" fill="#7d8885">${roofName ? esc(roofName) + ' roof · ' : ''}${esc(meta.date || new Date().toLocaleDateString('en-US'))} · ${esc(skidNote(style, size))} (dashed) · Scale: 1 grid square = 1 ft · Door swings shown inward</text>`);
+  out.push(`<text x="24" y="${ty + 74}" font-size="12" fill="#7d8885">${roofName ? esc(roofName) + ' roof · ' : ''}${esc(meta.date || new Date().toLocaleDateString('en-US'))} · ${esc(skidNote(style, size))} (dashed) · Scale: 1 grid square = 1 ft · Door swings as shown</text>`);
   // electrical legend
   if (elec.size) {
     const L = [['outlet', 'Outlet'], ['switch', 'Switch'], ['light', 'Ceiling light'], ['breaker', 'Breaker panel']].filter(([k]) => elec.has(k));

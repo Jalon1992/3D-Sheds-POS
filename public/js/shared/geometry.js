@@ -22,6 +22,18 @@ export function porchInfo(style, size) {
   const pens = type !== 'kennel' ? 0 : Math.max(1, Math.min(6, Math.round(Number(size.kennel_pens) || Number(style.kennel_pens) || Math.max(1, Math.round(W / 4.5)))));
   return { type, depth, pens, fence: style.kennel_fence === 'chain' ? 'chain' : 'wire' };
 }
+/** Hinged doors: which way they swing. Single doors have a hinge side as seen from OUTSIDE (the model's own side is
+ *  below; the other side is drawn mirrored); double doors hinge on both outer edges. Per door on a quote
+ *  (item.swing / item.hinge, set by staff) or the door type's default (option.swing_default / hinge_default). */
+export const SINGLE_DOOR_HINGE = { door_single: 'left', door_glass: 'left', door_carriage: 'left', door_panel: 'right', door_carriage_right: 'right', door_coop: 'right' };
+const DOUBLE_DOORS = new Set(['door_french', 'door_carriage_double', 'door_panel_double', 'door_double']);
+export function doorSwing(opt, it = {}) {
+  const k = opt?.kind, single = Object.hasOwn(SINGLE_DOOR_HINGE, k || '');
+  if (!single && !DOUBLE_DOORS.has(k)) return null;
+  const swing = it?.swing === 'in' || it?.swing === 'out' ? it.swing : opt.swing_default === 'out' ? 'out' : 'in';
+  const hinge = !single ? null : it?.hinge === 'left' || it?.hinge === 'right' ? it.hinge : opt.hinge_default === 'left' || opt.hinge_default === 'right' ? opt.hinge_default : SINGLE_DOOR_HINGE[k];
+  return { swing, hinge, leaves: single ? 1 : 2, mirrored: single && hinge !== SINGLE_DOOR_HINGE[k], text: `swings ${swing}${hinge ? `, hinges on the ${hinge}` : ''}` };
+}
 /** Centre line (x, ft) of each kennel run, left to right seen from the front. */
 export function penCentres(W, pens) { return Array.from({ length: pens }, (_, i) => -W / 2 + W * (i + 0.5) / pens); }
 
