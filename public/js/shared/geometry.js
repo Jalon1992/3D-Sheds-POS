@@ -3,17 +3,52 @@ export const WALLS = ['front', 'right', 'back', 'left'];
 /** Rake / fly-rafter tail: true = cut flat (level) at the bottom of the fascia, false = plumb cut only.
  *  Set per style; blank = flat on gambrel barns, plumb on everything else. */
 export function rakeTailLevel(style) { return style?.rake_tail === 'level' || style?.rake_tail === 'plumb' ? style.rake_tail === 'level' : style?.roof_type === 'barn'; }
-export function wallLength(wall, size) { return (wall === 'front' || wall === 'back') ? size.width : size.depth; }
+/** Wall length (ft). With a porch or kennel run the side walls stop at the porch (pass the style to know). */
+export function wallLength(wall, size, style) { return (wall === 'front' || wall === 'back') ? size.width : size.depth - (style ? porchInfo(style, size)?.depth || 0 : 0); }
+
+/**
+ * Porch or kennel run on the front gable end, under the main roof: the front wall is set back by its depth, posts
+ * hold the roof at the front. Only on styles whose roof runs front to back (front = a gable end).
+ * Size = the whole footprint (a 10x16 with a 4' porch is 12' enclosed + 4' porch). Returns null without one.
+ * { type: 'porch' | 'kennel', depth (ft), pens (kennel runs side by side), fence: 'wire' | 'chain' }
+ */
+export function porchInfo(style, size) {
+  const type = style?.porch_type === 'porch' || style?.porch_type === 'kennel' ? style.porch_type : '';
+  if (!type || style.ridge_axis === 'width' || !size) return null;
+  const want = Number(size.porch_depth) > 0 ? Number(size.porch_depth) : Number(style.porch_depth) > 0 ? Number(style.porch_depth) : 4;
+  const depth = Math.min(want, (Number(size.depth) || 0) - 4);   // at least 4' left inside
+  if (!(depth >= 1)) return null;
+  const W = Number(size.width) || 8;
+  const pens = type !== 'kennel' ? 0 : Math.max(1, Math.min(6, Math.round(Number(size.kennel_pens) || Number(style.kennel_pens) || Math.max(1, Math.round(W / 4.5)))));
+  return { type, depth, pens, fence: style.kennel_fence === 'chain' ? 'chain' : 'wire' };
+}
+/** Hinged doors: which way they swing. Single doors have a hinge side as seen from OUTSIDE (the model's own side is
+ *  below; the other side is drawn mirrored); double doors hinge on both outer edges. Per door on a quote
+ *  (item.swing / item.hinge, set by staff) or the door type's default (option.swing_default / hinge_default). */
+export const SINGLE_DOOR_HINGE = { door_single: 'left', door_glass: 'left', door_carriage: 'left', door_panel: 'right', door_carriage_right: 'right', door_coop: 'right' };
+const DOUBLE_DOORS = new Set(['door_french', 'door_carriage_double', 'door_panel_double', 'door_double']);
+export function doorSwing(opt, it = {}) {
+  const k = opt?.kind, single = Object.hasOwn(SINGLE_DOOR_HINGE, k || '');
+  if (!single && !DOUBLE_DOORS.has(k)) return null;
+  const swing = it?.swing === 'in' || it?.swing === 'out' ? it.swing : opt.swing_default === 'out' ? 'out' : 'in';
+  const hinge = !single ? null : it?.hinge === 'left' || it?.hinge === 'right' ? it.hinge : opt.hinge_default === 'left' || opt.hinge_default === 'right' ? opt.hinge_default : SINGLE_DOOR_HINGE[k];
+  return { swing, hinge, leaves: single ? 1 : 2, mirrored: single && hinge !== SINGLE_DOOR_HINGE[k], text: `swings ${swing}${hinge ? `, hinges on the ${hinge}` : ''}` };
+}
+/** Centre line (x, ft) of each kennel run, left to right seen from the front. */
+export function penCentres(W, pens) { return Array.from({ length: pens }, (_, i) => -W / 2 + W * (i + 0.5) / pens); }
 
 export const FLOOR_Y = 0.75;     // skids + floor
 export const WALL_T = 0.33;      // wall thickness (ft)
 
 export function shedGeometry(style, size) {
-  const W = size.width, D = size.depth, H = Number(style.wall_height) || 7;
+  // D = the enclosed building; with a porch it's the footprint (Dt) less the porch, and sits at the back:
+  // z from -Dt/2 to Dt/2 - porch, centred on zc. The roof, skids and floor frame cover the whole footprint.
+  const porch = porchInfo(style, size), P = porch?.depth || 0;
+  const W = size.width, Dt = size.depth, D = Dt - P, zc = -P / 2, H = Number(style.wall_height) || 7;
   let k = (Number(style.roof_pitch) || 6) / 12;
   const ridgeAlongZ = style.ridge_axis !== 'width';
   const S = ridgeAlongZ ? W : D;           // span (across the slope)
-  const L = ridgeAlongZ ? D : W;           // ridge length
+  const L = ridgeAlongZ ? Dt : W;          // ridge length
   const s = S / 2;
   let profile;
   switch (style.roof_type) {
@@ -72,7 +107,7 @@ export function shedGeometry(style, size) {
   const casing = inch(style.casing_trim, 4), corner = inch(style.corner_trim, 5);
   const skids = skidLayout(style, size);
   // floor height: taller skids (4x6, 6x6) lift the whole building by the difference
-  return { W, D, H, S, L, s, k, ridgeAlongZ, profile, prof, isGable, topAt, profileUs, peak, eaveOv, eaveOv2, gableOv, casing, corner, skids, floorY: FLOOR_Y + skids.h - SKIDS['4x4'].h, wallLen: w => wallLength(w, size) };
+  return { W, D, Dt, P, zc, porch, H, S, L, s, k, ridgeAlongZ, profile, prof, isGable, topAt, profileUs, peak, eaveOv, eaveOv2, gableOv, casing, corner, skids, floorY: FLOOR_Y + skids.h - SKIDS['4x4'].h, wallLen: w => wallLength(w, size, style) };
 }
 
 /**
@@ -140,6 +175,7 @@ function trimPad(geo, opt) {
   if (opt.placement !== 'opening') return { side: 0, head: 0, sill: 0 };
   // outside nest box: end boards beside it, the sloped lid + hinge board above, end boards running below
   if (opt.kind === 'nest_box') return { side: 0.3, head: 0.45, sill: 0.3 };
+  if (opt.kind === 'dog_door') return { side: 0.13, head: 0.13, sill: 0.05 };   // its own white frame, no wood trim
   const win = String(opt.kind || '').startsWith('window'), cw = geo.casing ?? 0.33;
   let side = cw + (win ? 0.1 : 0.05);
   if (opt.kind === 'window_shutters') side = Math.max(side, cw + (Number(opt.width) || 2) * 0.55);

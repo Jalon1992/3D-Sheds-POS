@@ -1,7 +1,7 @@
 // Customer-facing configurator: Style → Size → Colors → Options → Quote.
 import { ShedScene } from './shed3d.js';
-import { defaultConfig, priceConfig, money, WALLS, colorGroupEnabled, resolveTier, tierCatalog, findDealer, roofChoices, roofColorsFor, roofMaterialPrice, roofingList, optionAvailable, sanitizeConfig, isPackage, placePackage, lengthChoices, windowHeightAdjustable, isWindow, colorFor, doorColorMode, doorColorChoices, doorColorId } from './shared/pricing.js';
-import { shedGeometry, findSpot, canPlace, resolvePlacement, gableMode, inGable } from './shared/geometry.js';
+import { defaultConfig, priceConfig, money, WALLS, colorGroupEnabled, resolveTier, tierCatalog, findDealer, roofChoices, roofColorsFor, roofMaterialPrice, roofingList, optionAvailable, sanitizeConfig, isPackage, placePackage, lengthChoices, windowHeightAdjustable, isWindow, colorFor, doorColorMode, doorColorChoices, doorColorId, syncPenDoors, priceNotes } from './shared/pricing.js';
+import { shedGeometry, findSpot, canPlace, resolvePlacement, gableMode, inGable, porchInfo, doorSwing } from './shared/geometry.js';
 import { floorPlanSVG } from './shared/floorplan.js';
 import { buildDrawingPackage } from './drawings.js';
 
@@ -447,6 +447,11 @@ function selectItem(uid, opts = {}) {
       ${movable ? `<div class="mv"><button data-move="-1" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button data-move="1" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>` : ''}
     </div>` : ''}
     ${doorColorMode(o) === 'custom' ? (() => { const cur = doorColorId(state.catalog, o, it, state.config.colors.door); return `<div class="ic-label">Door color</div><div class="swatches sm">${doorColorChoices(state.catalog, o).map(c => `<button class="sw ${c.id === cur ? 'on' : ''}" data-dcolor="${c.id}" title="${esc(c.name)}"><i style="background:${esc((/match\s*(trim|siding)/i.exec(c.name) && state.catalog.colors.find(x => x.id === state.config.colors[/siding/i.test(c.name) ? 'siding' : 'trim'])?.hex) || c.hex)}"></i>${esc(c.name)}${c.price && showPrices() ? `<em>+${fmt(c.price)}</em>` : ''}</button>`).join('')}</div>`; })() : ''}
+    ${(() => {   // door swing: staff only (signed in, not in customer view)
+      const ds = state.dealer && !state.customerView && doorSwing(o, it); if (!ds) return '';
+      return `<div class="ic-label">Door swing <small class="ic-meta">(staff only)</small></div><div class="walls"><button data-swing="in" class="${ds.swing === 'in' ? 'on' : ''}">Swings in</button><button data-swing="out" class="${ds.swing === 'out' ? 'on' : ''}">Swings out</button></div>
+      ${ds.hinge ? `<div class="walls" style="margin-top:6px"><button data-hinge="left" class="${ds.hinge === 'left' ? 'on' : ''}">Hinges left</button><button data-hinge="right" class="${ds.hinge === 'right' ? 'on' : ''}">Hinges right</button></div><div class="ic-meta" style="margin-top:4px">Left and right as seen from outside.</div>` : ''}`;
+    })()}
     ${gableMode(o) === 'allow' && geo().isGable(it.wall) ? `<div class="ic-label">Height</div><div class="walls"><button data-gable="0" class="${it.gable ? '' : 'on'}">On the wall</button><button data-gable="1" class="${it.gable ? 'on' : ''}">Up in the gable</button></div>` : ''}
     ${gableMode(o) === 'only' ? `<div class="ic-meta" style="margin-top:8px">Sits up in the gable end.</div>` : ''}
     ${(() => {
@@ -543,6 +548,7 @@ $('#itemcard').addEventListener('click', e => {
   else if (b.dataset.wall) moveToWall(uid, b.dataset.wall);
   else if (b.dataset.move) moveItem(uid, Number(b.dataset.move));
   else if (b.dataset.gable !== undefined) setGable(uid, b.dataset.gable === '1');
+  else if (b.dataset.swing || b.dataset.hinge) { const it = state.config.items.find(i => i.uid === uid); if (it) { if (b.dataset.swing) it.swing = b.dataset.swing; else it.hinge = b.dataset.hinge; rebuild(); selectItem(uid); renderPanel(); } }
   else if (b.dataset.dcolor) { const it = state.config.items.find(i => i.uid === uid); if (it) { it.color_id = Number(b.dataset.dcolor); rebuild(); selectItem(uid); renderPanel(); } }
   else if (b.dataset.elev) setElev(uid, Number(b.dataset.elev));
   else if (b.dataset.elevreset) resetElev(uid);
@@ -600,11 +606,16 @@ function renderStyle() {
   }).join('')}</div>
   ${cur.description ? `<p class="desc">${esc(cur.description)}</p>` : ''}`;
 }
+/** "12' inside + 4' porch" / "10' inside + 6' run, 2 runs" under a porch or kennel size */
+function porchNote(st, z) {
+  const p = porchInfo(st, z); if (!p) return '';
+  return `${+(z.depth - p.depth).toFixed(2)}' inside + ${+p.depth.toFixed(2)}' ${p.type === 'kennel' ? `run${p.pens > 1 ? `, ${p.pens} runs` : ''}` : 'porch'}`;
+}
 function renderSize() {
   const st = curStyle();
   return `<h3 id="sizeHead">${esc(st.name)} sizes</h3><p class="sub" style="margin-top:-4px">Width × depth — the front wall is the width.</p>
   <div class="sizes">${st.sizes.map(z => `<button class="size ${z.id === state.config.size_id ? 'on' : ''}" data-size="${z.id}">
-    <b>${z.width}' × ${z.depth}'</b><small>${z.width * z.depth} sq ft</small>${showPrices() ? `<span>${fmt(z.price)}</span>` : ''}</button>`).join('')}</div>`;
+    <b>${z.width}' × ${z.depth}'</b><small>${porchNote(st, z) || `${z.width * z.depth} sq ft`}</small>${showPrices() ? `<span>${fmt(z.price)}</span>` : ''}</button>`).join('')}</div>`;
 }
 const ROOF_ICONS = {
   shingle: '<svg viewBox="0 0 48 32"><path d="M2 8h44M2 16h44M2 24h44"/><path d="M8 8v8M18 8v8M30 8v8M40 8v8M13 16v8M25 16v8M35 16v8M6 24v6M20 24v6M32 24v6M42 24v6"/></svg>',
@@ -683,8 +694,8 @@ function renderQuote() {
     : `<h2>Your quote</h2><p class="sub">Review your shed and tell us where to send your quote.</p>`;
   return `${head}
   <div class="lines">${lines.map(l => `<div class="line"><div>${esc(l.label)}${l.note ? `<small>${esc(l.note)}</small>` : ''}${l.wall && WALLS.includes(l.wall) ? `<small>${esc(l.wall)} wall${l.detail ? ' · ' + esc(l.detail) : ''}</small>` : l.detail ? `<small>${esc(l.detail)}</small>` : ''}</div><div class="${l.amount < 0 ? 'neg' : ''}">${sp ? (l.note === 'Standard' ? 'Included' : fmt(l.amount)) : ''}</div></div>`).join('')}
-  ${sp && p.delivery ? `<div class="line"><div>Delivery</div><div>${fmt(p.delivery)}</div></div>` : ''}
-  ${sp && p.tax ? `<div class="line"><div>Tax (${p.tax_rate}%)</div><div>${fmt(p.tax)}</div></div>` : ''}
+  ${sp ? (n => `<div class="line"><div>Delivery</div><div>${n.delivery ? `<small class="pnote">${esc(n.delivery)}</small>` : fmt(p.delivery)}</div></div>
+  <div class="line"><div>${n.tax ? 'Tax' : `Tax (${p.tax_rate}%)`}</div><div>${n.tax ? '<small class="pnote">Not included</small>' : fmt(p.tax)}</div></div>`)(priceNotes(S(), p)) : ''}
   ${sp ? `<div class="line tot"><div>Total</div><div>${fmt(p.total)}</div></div>` : ''}
   ${p.dealer ? `<div class="line"><div><small>Dealer lot</small>${esc(p.dealer.name)}</div><div></div></div>` : ''}</div>
   <form class="form" id="qform" novalidate>
@@ -736,6 +747,7 @@ $('#panel').addEventListener('click', e => {
     $('#sizeHead')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } else if (d.size) {
     state.config.size_id = Number(d.size);
+    state.config.items = syncPenDoors(state.catalog, state.config);   // kennels: one dog door per run
     fitItems(true);
     rebuild(); renderPanel();
   } else if (d.roofmat) {
@@ -829,7 +841,8 @@ async function downloadQuotePDF(btn) {
     const quote = { ...q, config: state.config, pricing_lines: p.lines, pricing: { ...(q.pricing || {}), tax_rate: p.tax_rate },
       created_at: new Date().toISOString().replace('T', ' ').slice(0, 19), dealer: p.dealer || q.dealer || null };
     const priced = showPrices() && q.pricing && !q.pricing.hidden;
-    const blob = await buildDrawingPackage(state.catalog, quote, { company: S().company_name || '', withPricing: priced, terms: priced ? S().quote_terms || '' : '', money: fmt });
+    // the customer's copy shows a 3D picture of each side instead of the measured elevations
+    const blob = await buildDrawingPackage(state.catalog, quote, { company: S().company_name || '', withPricing: priced, terms: priced ? S().quote_terms || '' : '', sides: '3d', money: fmt });
     saveBlob(blob, `${q.number}-${priced ? 'quote' : 'design'}.pdf`); toast(priced ? 'Quote PDF downloaded' : 'Design PDF downloaded');
   } catch (e) { console.error(e); toast('Could not build the PDF'); }
   finally { btn.disabled = false; btn.innerHTML = label; }

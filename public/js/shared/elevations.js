@@ -1,6 +1,6 @@
 // To-scale exterior elevations (front / right / back / left) as standalone SVG strings.
 // Built from the same geometry as the 3D model, so openings, pitches and overhangs match exactly.
-import { shedGeometry, resolvePlacement, FLOOR_Y, rakeTailLevel } from './geometry.js';
+import { shedGeometry, resolvePlacement, FLOOR_Y, rakeTailLevel, doorSwing } from './geometry.js';
 import { roofingList } from './pricing.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -34,20 +34,25 @@ export function elevationSVG(catalog, config, wall, opts = {}) {
   const sideOv = gable ? Math.max(geo.eaveOv, ov2) + 0.4 : geo.gableOv + 0.2;
   const peakY = F + H + geo.peak + th + 0.1;
   const padL = 120, padR = 120, padT = 60, padB = 110;
-  const width = (L + 2 * sideOv) * S + padL + padR, height = peakY * S + padT + padB;
-  const X = u => padL + (u + L / 2 + sideOv) * S;
+  // porch / kennel run on the front: from the sides it's open past the end of the wall (left wall: front is +u)
+  const porch = geo.porch, P = geo.P || 0, sideP = !!porch && (wall === 'left' || wall === 'right');
+  const uA = -L / 2 - (sideP && wall === 'right' ? P : 0), uB = L / 2 + (sideP && wall === 'left' ? P : 0);
+  const width = (uB - uA + 2 * sideOv) * S + padL + padR, height = peakY * S + padT + padB;
+  const X = u => padL + (u - uA + sideOv) * S;
   const Y = y => padT + (peakY - y) * S;
   const o = [];
   o.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width.toFixed(1)} ${height.toFixed(1)}" width="${width.toFixed(1)}" height="${height.toFixed(1)}" font-family="Helvetica, Arial, sans-serif">`);
   o.push(`<rect width="100%" height="100%" fill="#ffffff"/>`);
 
   // --- ground + skids/floor
-  o.push(`<line x1="${X(-L / 2 - sideOv) - 30}" y1="${Y(0)}" x2="${X(L / 2 + sideOv) + 30}" y2="${Y(0)}" stroke="#1d2624" stroke-width="2"/>`);
-  o.push(`<rect x="${X(-L / 2)}" y="${Y(F)}" width="${L * S}" height="${F * S}" fill="#e8e2d6" stroke="#1d2624" stroke-width="1"/>`);
+  o.push(`<line x1="${X(uA - sideOv) - 30}" y1="${Y(0)}" x2="${X(uB + sideOv) + 30}" y2="${Y(0)}" stroke="#1d2624" stroke-width="2"/>`);
+  o.push(`<rect x="${X(uA)}" y="${Y(F)}" width="${(uB - uA) * S}" height="${F * S}" fill="#e8e2d6" stroke="#1d2624" stroke-width="1"/>`);
+  if (porch) o.push(`<defs><pattern id="mesh${wall}" width="${S / 6}" height="${porch.fence === 'chain' ? S / 6 : S / 3}" patternUnits="userSpaceOnUse">${porch.fence === 'chain'
+    ? `<path d="M0 0L${S / 6} ${S / 6}M${S / 6} 0L0 ${S / 6}" stroke="#55615e" stroke-width=".8"/>` : `<path d="M0 0V${S / 3}M0 0H${S / 6}" stroke="#1d2624" stroke-width=".9"/>`}</pattern></defs>`);
   // skid ends show on the front and back (they run front to back); from the sides you see the outer skid
   const sk = geo.skids, skTop = 0.025 + sk.h;
   if (wall === 'front' || wall === 'back') for (const x of sk.xs) o.push(`<rect x="${X(x - sk.w / 2)}" y="${Y(skTop)}" width="${sk.w * S}" height="${sk.h * S}" fill="#cbb994" stroke="#1d2624" stroke-width="1"/>`);
-  else o.push(`<line x1="${X(-L / 2)}" y1="${Y(skTop)}" x2="${X(L / 2)}" y2="${Y(skTop)}" stroke="#1d2624" stroke-opacity=".5"/>`);
+  else o.push(`<line x1="${X(uA)}" y1="${Y(skTop)}" x2="${X(uB)}" y2="${Y(skTop)}" stroke="#1d2624" stroke-opacity=".5"/>`);
 
   // --- wall outline (top follows the roof underside)
   const top = [];
@@ -101,7 +106,7 @@ export function elevationSVG(catalog, config, wall, opts = {}) {
   } else {
     // roof seen from the eave side: horizontal bands between the profile heights
     const hs = [...new Set(geo.profile.map(p => +(F + H + p[1]).toFixed(4)))].sort((a, b) => a - b);
-    const u0 = -L / 2 - geo.gableOv, u1 = L / 2 + geo.gableOv;
+    const u0 = uA - geo.gableOv, u1 = uB + geo.gableOv;
     // lean-to: which edge faces this wall decides what's visible; draw full outline either way
     // the deeper second eave (e.g. a coop's window side) hangs lower than the wall top by its extra overhang × pitch
     const pr = geo.profile, endSide = geo.ridgeAlongZ ? wall === 'right' : wall === 'front';
@@ -136,7 +141,7 @@ export function elevationSVG(catalog, config, wall, opts = {}) {
       continue;
     }
     if (op.placement === 'opening') {
-      const cas = (style.casing_trim ?? 4) / 12 * S;
+      const cas = (kind === 'dog_door' ? 0.13 : (style.casing_trim ?? 4) / 12) * S;
       o.push(`<rect x="${x0 - cas}" y="${y0 - cas}" width="${wpx + 2 * cas}" height="${hpx + cas + (kind.startsWith('door') ? 0 : cas)}" fill="#ffffff" stroke="#1d2624" stroke-width="1.2"/>`);
       if (kind.startsWith('door')) {
         o.push(`<rect x="${x0}" y="${y0}" width="${wpx}" height="${hpx}" fill="${kind === 'door_coop' ? sidingHex : '#f4f3ef'}" fill-opacity="${kind === 'door_coop' ? 0.45 : 1}" stroke="#1d2624" stroke-width="1.6"/>`);
@@ -174,7 +179,16 @@ export function elevationSVG(catalog, config, wall, opts = {}) {
         } else if (kind === 'door_glass') o.push(`<rect x="${x0 + wpx * 0.18}" y="${y0 + hpx * 0.08}" width="${wpx * 0.64}" height="${hpx * 0.4}" fill="#dfe8ee" stroke="#1d2624" stroke-opacity=".6"/>`);
         else { o.push(`<rect x="${x0 + wpx * 0.15}" y="${y0 + hpx * 0.08}" width="${wpx * 0.7}" height="${hpx * 0.36}" fill="none" stroke="#1d2624" stroke-opacity=".5"/><rect x="${x0 + wpx * 0.15}" y="${y0 + hpx * 0.54}" width="${wpx * 0.7}" height="${hpx * 0.36}" fill="none" stroke="#1d2624" stroke-opacity=".5"/>`); }
         if (Number(o2.slanted_corners)) { const c = Math.min(0.85, Math.max(0.4, p.w * 0.09)) * S; o.push(`<path d="M${x0} ${y0}h${c}L${x0} ${y0 + c}ZM${x1} ${y0}h${-c}L${x1} ${y0 + c}Z" fill="#ffffff" stroke="#1d2624" stroke-width="1.2"/>`); }
-        if (kind !== 'door_rollup' && kind !== 'door_garage') o.push(`<circle cx="${kind === 'door_carriage_double' || kind === 'door_panel_double' ? (x0 + x1) / 2 + 9 : kind === 'door_double' || kind === 'door_french' ? (x0 + x1) / 2 + 7 : kind === 'door_panel' || kind === 'door_carriage_right' || kind === 'door_coop' ? x0 + 9 : x1 - 9}" cy="${y0 + hpx * 0.53}" r="3" fill="#1d2624"/>`);
+        const ds = doorSwing(o2, it);
+        if (kind !== 'door_rollup' && kind !== 'door_garage') o.push(`<circle cx="${kind === 'door_carriage_double' || kind === 'door_panel_double' ? (x0 + x1) / 2 + 9 : kind === 'door_double' || kind === 'door_french' ? (x0 + x1) / 2 + 7 : ds?.hinge === 'right' ? x0 + 9 : x1 - 9}" cy="${y0 + hpx * 0.53}" r="3" fill="#1d2624"/>`);
+        // swing mark: dashed lines meeting on the hinge side (solid-dash = swings out toward you, dotted = swings in)
+        if (ds) for (let L = 0; L < ds.leaves; L++) {
+          const a = ds.leaves === 2 ? x0 + L * wpx / 2 : x0, b = ds.leaves === 2 ? a + wpx / 2 : x1;
+          const hx = ds.leaves === 2 ? (L ? b : a) : ds.hinge === 'right' ? b : a, lx = hx === a ? b : a;
+          o.push(`<path d="M${lx} ${y0 + 3}L${hx} ${y0 + hpx / 2}L${lx} ${y1 - 3}" fill="none" stroke="#1d2624" stroke-opacity=".55" stroke-width="1" stroke-dasharray="${ds.swing === 'out' ? '7 4' : '2 3'}"/>`);
+        }
+      } else if (kind === 'dog_door') {
+        o.push(`<rect x="${x0}" y="${y0}" width="${wpx}" height="${hpx}" fill="#eef0ef" stroke="#1d2624" stroke-width="1.4"/><line x1="${x0 + wpx * 0.3}" y1="${y0 + 4}" x2="${x1 - wpx * 0.3}" y2="${y0 + 4}" stroke="#1d2624" stroke-width="2"/>`);
       } else if (kind === 'pop_door') {
         o.push(`<rect x="${x0}" y="${y0}" width="${wpx}" height="${hpx}" fill="#3a4448" stroke="#1d2624" stroke-width="1.4"/>`);
         o.push(`<rect x="${x0 + 2}" y="${y1}" width="${wpx - 4}" height="${(F + p.elev) * S}" fill="${sidingHex}" fill-opacity="0.45" stroke="#1d2624" stroke-width="1"/>`);
@@ -210,6 +224,36 @@ export function elevationSVG(catalog, config, wall, opts = {}) {
       labels.push({ x: (rx0 + rx1) / 2, text: shortName(op) });
     }
   }
+  // --- porch / kennel run: posts and beams (trim), and the runs' wire fencing and gates
+  if (porch) {
+    const pw = 0.46, hdr = 0.75, ox = 0.03, yT = F + H - hdr, trimR = (a, b, y0, y1) => o.push(`<rect x="${X(a)}" y="${Y(y1)}" width="${(b - a) * S}" height="${(y1 - y0) * S}" fill="#ffffff" stroke="#1d2624" stroke-width="1.2"/>`);
+    const fence = (a, b, y0, y1) => o.push(`<rect x="${X(a)}" y="${Y(y1)}" width="${(b - a) * S}" height="${(y1 - y0) * S}" fill="url(#mesh${wall})" stroke="#1d2624" stroke-width="1.6"/>`);
+    if (wall === 'front') {
+      const posts = [-L / 2 - ox + pw / 2, L / 2 + ox - pw / 2]; for (let k = 1; k < porch.pens; k++) posts.push(-L / 2 + L * k / porch.pens);
+      if (porch.type === 'kennel') {
+        const xs = posts.length > 2 ? [posts[0], ...posts.slice(2), posts[1]] : posts;
+        for (let i = 0; i + 1 < xs.length; i++) {
+          const a = xs[i] + pw / 2 + 0.03, b = xs[i + 1] - pw / 2 - 0.03, gw = Math.min(b - a, 3.5), left = i < porch.pens / 2;
+          if (b - a - gw > 0.6) { fence(left ? a : a + gw + 0.02, left ? b - gw - 0.02 : b, F + 0.06, yT - 0.04); fence(left ? b - gw : a, left ? b : a + gw, F + 0.06, yT - 0.04); }
+          else fence(a, b, F + 0.06, yT - 0.04);
+          const lx = left && b - a - gw > 0.6 ? b - gw + 0.12 : b - 0.12;
+          o.push(`<rect x="${X(lx) - 3}" y="${Y(F + 0.06 + (yT - F) * 0.52)}" width="6" height="${0.3 * S}" fill="#1d2624"/>`);   // latch
+        }
+      }
+      for (const x of posts) trimR(x - pw / 2, x + pw / 2, F, yT);
+      trimR(-L / 2 - ox, L / 2 + ox, yT, F + H + 0.03);
+    } else if (sideP) {
+      const toFront = wall === 'left' ? 1 : -1, wEnd = toFront * L / 2, pEnd = wEnd + toFront * (P + ox);
+      const [a, b] = toFront > 0 ? [wEnd, pEnd] : [pEnd, wEnd];
+      o.push(`<line x1="${X(a)}" y1="${Y(F)}" x2="${X(b)}" y2="${Y(F)}" stroke="#1d2624" stroke-width="2"/>`);   // deck edge
+      if (porch.type === 'kennel') fence(toFront > 0 ? wEnd + 0.02 : pEnd + pw, toFront > 0 ? pEnd - pw : wEnd - 0.02, F + 0.06, yT - 0.04);
+      trimR(toFront > 0 ? pEnd - pw : pEnd, toFront > 0 ? pEnd : pEnd + pw, F, yT);
+      trimR(a, b, yT, F + H);
+      const rise = geo.topAt(wall, 0) - H;
+      if (rise > 0.05) o.push(`<rect x="${X(a)}" y="${Y(F + H + rise)}" width="${(b - a) * S}" height="${rise * S}" fill="${sidingHex}" fill-opacity="0.28" stroke="#1d2624" stroke-width="1.2"/>`);
+    }
+  }
+
   // labels under the grade line: identical ones merged ("3 × Coop Window …"), each in the first row where it
   // doesn't run into its neighbour
   const merged = [];
@@ -236,11 +280,12 @@ export function elevationSVG(catalog, config, wall, opts = {}) {
     }
     return s;
   };
-  o.push(dim(X(-L / 2), Y(0) + 58, X(L / 2), Y(0) + 58, ftIn(L), false, 18));
+  o.push(dim(X(uA), Y(0) + 58, X(uB), Y(0) + 58, ftIn(uB - uA), false, 18));
+  if (sideP) { const [a, b] = wall === 'left' ? [L / 2, uB] : [uA, -L / 2]; o.push(`<text x="${(X(a) + X(b)) / 2}" y="${Y(F) - 6}" font-size="11" text-anchor="middle" fill="#3b4744">${ftIn(P)} ${porch.type === 'kennel' ? 'run' : 'porch'}</text>`); }
   const eaveTop = F + Math.min(geo.topAt(wall, -L / 2), geo.topAt(wall, L / 2));
-  o.push(dim(X(-L / 2 - sideOv) - 40, Y(F), X(-L / 2 - sideOv) - 40, Y(eaveTop), `${ftIn(eaveTop - F)} wall`, true, -12));
+  o.push(dim(X(uA - sideOv) - 40, Y(F), X(uA - sideOv) - 40, Y(eaveTop), `${ftIn(eaveTop - F)} wall`, true, -12));
   const ridge = F + H + geo.peak + th;
-  o.push(dim(X(L / 2 + sideOv) + 40, Y(0), X(L / 2 + sideOv) + 40, Y(ridge), `${ftIn(ridge)} overall`, true, 16));
+  o.push(dim(X(uB + sideOv) + 40, Y(0), X(uB + sideOv) + 40, Y(ridge), `${ftIn(ridge)} overall`, true, 16));
 
   // --- title
   const name = { front: 'FRONT', back: 'BACK', left: 'LEFT', right: 'RIGHT' }[wall];

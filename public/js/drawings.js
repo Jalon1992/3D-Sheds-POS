@@ -1,5 +1,8 @@
-// Drawing package: one PDF per quote with a 3D cover + spec sheet, the floor plan and all four elevations.
+import { priceNotes } from './shared/pricing.js';
+// Drawing package: one PDF per quote with a 3D cover + spec sheet, the floor plan, and either all four measured
+// elevations (contract and shop copies) or a 3D picture of each side (the customer's download).
 // Uses jsPDF + svg2pdf (loaded as /vendor/pdf/*.umd.min.js → window.jspdf).
+import * as THREE from 'three';
 import { ShedScene } from './shed3d.js';
 import { floorPlanSVG, skidNote } from './shared/floorplan.js';
 import { elevationSVG } from './shared/elevations.js';
@@ -57,16 +60,38 @@ function frame(doc, meta, title, n, total) {
   }
 }
 
-export async function render3D(catalog, config) {
+// Move the camera in along its line until the building (roof overhangs included) just fits, with a margin.
+function fitCamera(sc) {
+  const cam = sc.camera, tgt = sc.controls.target, g = sc.geo, ov = Math.max(g.eaveOv || 0, g.eaveOv2 || 0, g.gableOv || 0) + 0.3;
+  const hx = g.W / 2 + ov, hz = (g.Dt ?? g.D) / 2 + ov, top = (g.floorY ?? 0.75) + g.H + g.peak + 0.5;
+  const dir = cam.position.clone().sub(tgt).normalize(), tanV = Math.tan((cam.fov * Math.PI) / 360), tanH = tanV * cam.aspect;
+  const corners = []; for (const x of [-hx, hx]) for (const y of [0, top]) for (const z of [-hz, hz]) corners.push(new THREE.Vector3(x, y, z));
+  let lo = 2, hi = cam.position.distanceTo(tgt);
+  const fits = d => {
+    cam.position.copy(tgt).addScaledVector(dir, d); cam.updateMatrixWorld(); cam.lookAt(tgt); cam.updateMatrixWorld();
+    return corners.every(c => { const p = c.clone().applyMatrix4(cam.matrixWorldInverse); return -p.z > 0.1 && Math.abs(p.x) / -p.z < tanH * 0.86 && Math.abs(p.y) / -p.z < tanV * 0.82; });
+  };
+  for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+  fits(hi); sc.controls.update();
+}
+
+/** JPEG data URL of the shed from one camera view, or an array of them for an array of views (one scene). */
+export async function render3D(catalog, config, views = 'front34') {
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:-4000px;top:0;width:1200px;height:800px';
   document.body.appendChild(host);
   const sc = new ShedScene(host);
   try {
-    sc.build(catalog, config); sc.frame('front34', false);
+    sc.build(catalog, config);
     await new Promise(r => setTimeout(r, 400)); // let custom .glb models load
-    sc.renderer.render(sc.scene, sc.camera);
-    return sc.renderer.domElement.toDataURL('image/jpeg', 0.9);
+    const shots = [];
+    for (const v of [].concat(views)) {
+      sc.frame(v, false);
+      if (v !== 'front34') fitCamera(sc);                     // straight-on sides: fill the picture
+      sc.updateDetails?.(); sc.renderer.render(sc.scene, sc.camera);
+      shots.push(sc.renderer.domElement.toDataURL('image/jpeg', 0.9));
+    }
+    return Array.isArray(views) ? shots : shots[0];
   } finally { sc.dispose(); host.remove(); }
 }
 
@@ -75,7 +100,7 @@ export async function render3D(catalog, config) {
  * @param quote   formatted quote (as returned by GET /api/v1/quotes/:id) incl. config + pricing_lines
  * @returns Blob (application/pdf)
  */
-export async function buildDrawingPackage(catalog, quote, { company = '', withPricing = false, terms = '', showTier = false, initials = false, money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } = {}) {
+export async function buildDrawingPackage(catalog, quote, { company = '', withPricing = false, terms = '', showTier = false, initials = false, sides = 'elevations', money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } = {}) {
   await loadPdfLibs();
   const { jsPDF } = window.jspdf || {};
   if (!jsPDF) throw new Error('PDF library failed to load');
@@ -87,7 +112,8 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
     shed: `${quote.shed.style} ${quote.shed.size}${quote.shed.roofing ? ' · ' + quote.shed.roofing : ''}`,
     date: new Date().toLocaleDateString('en-US'), initials,
   };
-  const total = withPricing ? 5 : 4;
+  const photos = sides === '3d';                       // one sheet of 3D pictures in place of two of measured elevations
+  const total = (withPricing ? 3 : 2) + (photos ? 1 : 2);
   const { w, h, m } = PAGE, area = { x: m, y: m, w: w - 2 * m, h: h - 2 * m - 46 };
 
   // 1 — cover: 3D view + spec sheet
@@ -116,11 +142,13 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
   }
   if (withPricing && quote.pricing) {
     const by = area.y + Math.min(imgH, area.h) + 18;
-    doc.setFillColor(243, 245, 244); doc.roundedRect(area.x, by, imgW, 34, 4, 4, 'F');
+    const hl = priceNotes(catalog.settings, quote.pricing).headline();
+    doc.setFillColor(243, 245, 244); doc.roundedRect(area.x, by, imgW, 44, 4, 4, 'F');
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...MUTED);
-    doc.text('Quoted price (incl. delivery & tax) - itemized on sheet 2', area.x + 12, by + 21);
+    doc.text('Quoted price - itemized on sheet 2', area.x + 12, by + 18);
+    doc.setFontSize(9); doc.text(hl.charAt(0).toUpperCase() + hl.slice(1), area.x + 12, by + 32);   // "Free delivery within 50 miles, tax not included"
     doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...INK);
-    doc.text(money(quote.pricing.total), area.x + imgW - 12, by + 22, { align: 'right' });
+    doc.text(money(quote.pricing.total), area.x + imgW - 12, by + 27, { align: 'right' });
   }
   frame(doc, meta, '3D VIEW & SPECIFICATIONS', 1, total);
 
@@ -162,9 +190,10 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
     }
     // totals
     py += 6; const tx = area.x + area.w * 0.6;
-    const tot = [['Subtotal', quote.pricing.subtotal], ...(quote.pricing.delivery ? [['Delivery', quote.pricing.delivery]] : []), ...(quote.pricing.tax ? [[`Tax (${quote.pricing.tax_rate}%)`, quote.pricing.tax]] : [])];
+    const pn = priceNotes(catalog.settings, quote.pricing);
+    const tot = [['Subtotal', quote.pricing.subtotal], ['Delivery', pn.delivery || quote.pricing.delivery], pn.tax ? ['Tax', 'Not included'] : [`Tax (${quote.pricing.tax_rate}%)`, quote.pricing.tax]];
     doc.setTextColor(...INK);
-    for (const [k, v] of tot) { doc.text(k, tx, py); doc.text(money(v), colAmt - 6, py, { align: 'right' }); py += 15; }
+    for (const [k, v] of tot) { doc.text(k, tx, py); doc.text(typeof v === 'string' ? v : money(v), colAmt - 6, py, { align: 'right' }); py += 15; }
     doc.setDrawColor(...INK); doc.setLineWidth(0.8); doc.line(tx, py - 9, area.x + area.w, py - 9);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('Total', tx, py + 6); doc.text(money(quote.pricing.total), colAmt - 6, py + 6, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...MUTED);
@@ -177,6 +206,23 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
   doc.addPage();
   await placeSVG(doc, floorPlanSVG(catalog, config, { customer: quote.customer, quote_number: quote.number }), area);
   frame(doc, meta, 'FLOOR PLAN', sheet, total); sheet++;
+
+  // a 3D picture of each side, as designed
+  if (photos) {
+    doc.addPage();
+    const views = [['front', 'FRONT'], ['back', 'BACK'], ['left', 'LEFT SIDE'], ['right', 'RIGHT SIDE']];
+    const shots = await render3D(catalog, config, views.map(v => v[0]));
+    const gap = 14, cap = 16, cw = (area.w - gap) / 2, ch = (area.h - gap) / 2 - cap;
+    const iw = Math.min(cw, ch * 1.5), ih = iw / 1.5;
+    views.forEach(([, label], k) => {
+      const x = area.x + (k % 2) * (cw + gap) + (cw - iw) / 2, y = area.y + Math.floor(k / 2) * (ch + cap + gap);
+      doc.addImage(shots[k], 'JPEG', x, y, iw, ih);
+      doc.setDrawColor(210, 216, 214); doc.setLineWidth(0.5); doc.rect(x, y, iw, ih);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...INK); doc.text(label, x, y + ih + 12);
+    });
+    frame(doc, meta, '3D VIEWS', sheet, total);
+    return doc.output('blob');
+  }
 
   // elevations, two per sheet at the same scale
   const pairs = [['front', 'back'], ['left', 'right']];

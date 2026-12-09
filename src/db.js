@@ -255,6 +255,14 @@ for (const sql of [
   'ALTER TABLE options ADD COLUMN length_choices TEXT',
   'ALTER TABLE options ADD COLUMN only_styles TEXT',                 // JSON list of style ids; null = every style
   'ALTER TABLE styles ADD COLUMN overhang_right REAL',               // deeper eave on the second (right) side; null = same as overhang
+  'ALTER TABLE styles ADD COLUMN porch_type TEXT',                   // '' none, 'porch' open porch, 'kennel' dog run: under the roof on the front gable end
+  'ALTER TABLE styles ADD COLUMN porch_depth REAL',                  // ft, taken out of the size's depth (a 10x16 with a 4' porch is 12' enclosed)
+  'ALTER TABLE styles ADD COLUMN kennel_pens INTEGER',               // kennel: how many runs side by side; null = about one per 4 1/2 ft of width
+  'ALTER TABLE styles ADD COLUMN kennel_fence TEXT',                 // kennel: 'wire' (black welded wire) | 'chain' (galvanized chain link)
+  'ALTER TABLE options ADD COLUMN swing_default TEXT',               // hinged doors: 'in' | 'out' (null = in)
+  'ALTER TABLE options ADD COLUMN hinge_default TEXT',               // single doors: 'left' | 'right' as seen from outside (null = the model's own side)
+  'ALTER TABLE sizes ADD COLUMN porch_depth REAL',                   // per-size overrides of the two above
+  'ALTER TABLE sizes ADD COLUMN kennel_pens INTEGER',
 ]) { try { db.exec(sql); } catch { /* column already exists */ } }
 
 // One-time data fixes for existing databases
@@ -328,7 +336,7 @@ export function setSettings(obj) {
 
 // Settings that are safe to expose to the public configurator
 export const PUBLIC_SETTINGS = ['company_name', 'logo_url', 'brand_color', 'currency_symbol', 'tax_rate', 'tax_delivery',
-  'delivery_fee', 'show_prices', 'success_message', 'consent_text', 'phone', 'website', 'privacy_url', 'require_phone',
+  'delivery_fee', 'delivery_note', 'show_prices', 'success_message', 'consent_text', 'phone', 'website', 'privacy_url', 'require_phone',
   'headline', 'thank_you_url', 'roofing', 'downgrade_credit', 'remove_credit', 'color_groups',
   'pricing_mode', 'price_tiers', 'default_tier', 'dealers', 'zip_tiers', 'customer_pdf', 'quote_terms', 'customer_window_height'];
 

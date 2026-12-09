@@ -9,14 +9,14 @@ import { permissionsFor, setModuleSource } from '../src/permissions.js';
 import { MODULES, normalizeModules } from '../public/js/shared/modules.js';
 
 const KEY = 'shedbuilder-demo-v2';
-const PUBLIC = ['company_name', 'logo_url', 'brand_color', 'currency_symbol', 'tax_rate', 'tax_delivery', 'delivery_fee', 'show_prices',
+const PUBLIC = ['company_name', 'logo_url', 'brand_color', 'currency_symbol', 'tax_rate', 'tax_delivery', 'delivery_fee', 'delivery_note', 'show_prices',
   'success_message', 'consent_text', 'phone', 'website', 'privacy_url', 'require_phone', 'headline', 'thank_you_url', 'roofing',
   'downgrade_credit', 'remove_credit', 'color_groups', 'pricing_mode', 'price_tiers', 'default_tier', 'dealers', 'zip_tiers', 'customer_pdf', 'quote_terms', 'customer_window_height'];
 const JSONISH = { styles: ['standard_options', 'default_colors', 'roof_choices', 'available_options'], webhooks: ['events', 'headers'] };
 
 // ---- storage -----------------------------------------------------------------
 let db = null;
-const CATALOG_VERSION = 4;
+const CATALOG_VERSION = 5;
 function load() {
   try { const raw = localStorage.getItem(KEY); if (raw) return upgrade(JSON.parse(raw)); } catch { /* storage unavailable */ }
   return fresh();
@@ -35,6 +35,14 @@ function upgrade(d) {
   for (const [k, v] of Object.entries(seed.settings)) if (d.settings[k] === undefined) d.settings[k] = structuredClone(v);
   // v4: double shelves stand on the floor (top at 36")
   for (const x of d.options) if (x.kind === 'shelf_double' && x.elevation === 2.5 && x.height === 2.5) { const so = seed.catalog.options.find(z => z.kind === 'shelf_double'); Object.assign(x, { elevation: so.elevation, height: so.height, description: so.description }); }
+  // v5: porch styles and the dog kennel (added hidden, like on a real install that's updated)
+  const nextId = list => Math.max(0, ...list.map(x => x.id)) + 1;
+  for (const st of seed.catalog.styles.filter(x => x.porch_type && !d.styles.some(y => y.name === x.name))) {
+    const { sizes, ...row } = structuredClone(st), id = nextId(d.styles);
+    row.standard_options = (row.standard_options || []).filter(so => { const o = d.options.find(x => x.id === so.option_id), want = seed.catalog.options.find(x => x.id === so.option_id); return o && want && o.kind === want.kind; });
+    d.styles.push({ ...row, id, active: 0 });
+    for (const z of sizes || []) d.sizes.push({ ...z, id: nextId(d.sizes), style_id: id });
+  }
   d.catalogVersion = CATALOG_VERSION;
   db = d; save(); return d;
 }

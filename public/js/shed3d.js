@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { shedGeometry, resolvePlacement, FLOOR_Y, WALL_T, rakeTailLevel } from './shared/geometry.js';
+import { shedGeometry, resolvePlacement, FLOOR_Y, WALL_T, rakeTailLevel, doorSwing } from './shared/geometry.js';
 import { doorColorId } from './shared/pricing.js';
 
 const T = WALL_T;
@@ -200,6 +200,32 @@ const gravelTex = () => canvasTex('gravel', 256, (g, n) => {
   g.fillStyle = '#b9b2a5'; g.fillRect(0, 0, n, n);
   for (let i = 0; i < 4000; i++) { const v = 130 + Math.random() * 110; g.fillStyle = `rgb(${v},${v - 6},${v - 14})`; g.beginPath(); g.arc(Math.random() * n, Math.random() * n, Math.random() * 2.2, 0, 7); g.fill(); }
 }, 3);
+
+// porch deck: 5/4x6 treated pine boards (5 1/2" + 1/4" gap) running across the porch, i.e. along the texture's u
+const deckTex = () => canvasTex('deck', 256, (g, n) => {
+  const pitch = n / 4, gap = Math.max(2, n * 0.25 / 24);
+  for (let b = 0; b < 4; b++) {
+    const y = b * pitch, tone = 200 + ((b * 37) % 5) * 6;
+    g.fillStyle = `rgb(${tone},${tone - 34},${tone - 98})`; g.fillRect(0, y, n, pitch - gap);
+    for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(150,105,45,${Math.random() * 0.16})`; g.fillRect(0, y + Math.random() * (pitch - gap), n, 1 + Math.random() * 1.5); }
+    g.fillStyle = 'rgba(70,50,25,.85)'; g.fillRect(0, y + pitch - gap, n, gap);
+    g.fillStyle = 'rgba(90,60,25,.5)'; const bx = (b * 97) % n; g.fillRect(bx, y, 2, pitch - gap);   // board ends
+  }
+}, 2);
+// kennel fencing: black welded wire (2" x 4" mesh) or galvanized chain link (2" diamonds). Drawn a little heavier
+// than the real wire and on a see-through background; mipmaps fade it smoothly with distance (no sparkle).
+const fenceTex = kind => canvasTex('fence-' + kind, 256, (g, n) => {
+  g.clearRect(0, 0, n, n);
+  const s = n / 6;                                 // 2" (tile = 1 ft)
+  if (kind === 'chain') {
+    g.strokeStyle = 'rgba(205,210,212,1)'; g.lineWidth = 3;
+    for (let k = -6; k <= 12; k++) { g.beginPath(); g.moveTo(k * s, 0); g.lineTo(k * s + n, n); g.stroke(); g.beginPath(); g.moveTo(k * s, n); g.lineTo(k * s + n, 0); g.stroke(); }
+  } else {
+    g.fillStyle = 'rgba(22,23,24,1)';
+    for (let x = 0; x < n; x += s) g.fillRect(x, 0, 3, n);          // verticals every 2"
+    for (let y = 0; y < n; y += s * 2) g.fillRect(0, y, n, 3);      // horizontals every 4"
+  }
+}, 1);
 
 function tiled(tex, uFt, vFt) {
   const t = tex.clone(); t.needsUpdate = true;
@@ -439,7 +465,7 @@ export const BUILTIN_KINDS = {
   door_rollup: 'Roll-up door', door_garage: 'Garage door (overhead, standard or carriage house)', window: 'Window', window_shutters: 'Window with shutters', window_transom: 'Transom window',
   vent: 'Gable vent', flowerbox: 'Flower box', ext_light: 'Exterior light', shelf: 'Shelf', shelf_double: 'Double shelves (two levels)', workbench: 'Workbench',
   loft: 'Loft', light: 'Ceiling light', outlet: 'Outlet', ramp: 'Ramp', cupola: 'Cupola',
-  door_coop: 'Coop door (siding-colour body, trim frame, black hinges)', nest_box: 'Chicken nest box (outside, hinged lid)', pop_door: 'Chicken door with ramp', roost: 'Chicken roost bars',
+  dog_door: 'Dog door (white frame with a flap)', door_coop: 'Coop door (siding-colour body, trim frame, black hinges)', nest_box: 'Chicken nest box (outside, hinged lid)', pop_door: 'Chicken door with ramp', roost: 'Chicken roost bars',
   box: 'Generic box', none: 'No model (line item only)',
 };
 
@@ -795,6 +821,15 @@ function buildKind(kind, w, h, d, M, ctx = {}) {
       box(w + 0.3, 0.29, 0.125, lum, 0, h + 0.145, zi - 0.0625, g);
       break;
     }
+    case 'dog_door': { // pet door: white frame round the opening and a soft flap that hangs inside it
+      const fw = 0.13, wm = M.white, flap = M.dogFlap || (M.dogFlap = new THREE.MeshStandardMaterial({ color: 0xe9ebea, roughness: 0.45, transparent: true, opacity: 0.88 }));
+      box(w + 2 * fw, fw, 0.06, wm, 0, h + fw / 2, zOut + 0.03, g); box(w + 2 * fw, fw, 0.06, wm, 0, -fw / 2 + 0.02, zOut + 0.03, g);
+      for (const sx of [-1, 1]) box(fw, h, 0.06, wm, sx * (w / 2 + fw / 2), h / 2, zOut + 0.03, g);
+      box(w + 0.02, h + 0.02, 0.02, M.dark, 0, h / 2, -T / 2 + 0.02, g);                 // dark inside, behind the flap
+      box(w - 0.02, h - 0.03, 0.025, flap, 0, h / 2 + 0.01, zOut - 0.05, g);
+      box(w * 0.5, 0.03, 0.03, M.metal, 0, h - 0.06, zOut - 0.03, g);                     // magnet strip
+      break;
+    }
     case 'pop_door': { // small chicken door near the floor, trimmed like the windows, with a cleated ramp to the ground
       casing(g, w, h, M, zOut);
       box(w, 0.05, T + 0.04, M.wood, 0, 0.025, 0, g);                                                // threshold
@@ -1017,7 +1052,7 @@ export class ShedScene {
     const planeHit = y => { const p = new THREE.Vector3(); return this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), p) ? p : null; };
     if (kind === 'ceiling' || kind === 'roof') {
       const p = planeHit(kind === 'ceiling' ? y0 + g.H - 0.45 : y0 + g.H + g.peak); if (!p) return null;
-      return { wall: kind, offset: g.ridgeAlongZ ? p.z : p.x };
+      return { wall: kind, offset: g.ridgeAlongZ ? p.z - (kind === 'ceiling' ? g.zc || 0 : 0) : p.x };
     }
     if (kind !== 'ground') {
       const vis = obj => { for (let x = obj; x; x = x.parent) if (!x.visible) return false; return true; };
@@ -1060,7 +1095,7 @@ export class ShedScene {
     const g = this.geo; if (!g) return;
     const fy = g.floorY ?? FLOOR_Y, top = fy + g.H + g.peak;
     const target = new THREE.Vector3(0, this.interior ? fy + 1.5 : top * 0.45, 0);
-    const R = Math.max(g.W, g.D, top) * 1.8 + 11;
+    const R = Math.max(g.W, g.Dt ?? g.D, top) * 1.8 + 11;
     const dirs = {
       front34: [0.75, 0.45, 1], front: [0, 0.3, 1], back: [0, 0.3, -1], left: [-1, 0.3, 0], right: [1, 0.3, 0],
       top: [0.001, 1, 0.25], back34: [-0.75, 0.45, -1], inside: [0.3, 1.25, 0.95],
@@ -1078,6 +1113,84 @@ export class ShedScene {
     step();
   }
 
+  /** Porch or kennel run on the front gable end (geo.porch): deck, posts, beams, the gable over the front and a
+   *  ceiling; kennels add fences, gates and dividers between the runs. Faces that could line up are kept apart
+   *  (or only touch along an edge) so nothing flickers. */
+  buildPorch(shed, geo, M, { y0, cornerW }) {
+    const { W, D, Dt, zc, H, porch } = geo, P = geo.P, zw = zc + D / 2, zf = Dt / 2;   // wall face, front edge
+    const pg = new THREE.Group(); pg.position.y = y0; shed.add(pg);
+    const solid = m => { m.userData.solid = true; return m; };
+    const plain = sidingPlain(M);
+    // rim under the deck (siding colour, like the walls) and the deck boards
+    solid(box(W, FRAME_H - 0.09, P, plain, 0, -FRAME_H / 2 - 0.045, zw + P / 2, pg));
+    const dt = deckTex(), top = tiled(dt, W + 0.04, P + 0.04);
+    const deckTop = new THREE.MeshStandardMaterial({ map: top, roughness: 0.85 });
+    const deckEdge = M.lumber || (M.lumber = new THREE.MeshStandardMaterial({ color: 0xffffff, map: lumberTex(), roughness: 0.75 }));
+    solid(box(W + 0.04, 0.09, P + 0.04, [deckEdge, deckEdge, deckTop, deckEdge, deckEdge, deckEdge], 0, -0.045, zw + P / 2 + 0.02, pg)).castShadow = false;
+    // posts (5 1/2" square) at the front corners; beams on top of them; the front gable sits on the front beam
+    const pw = 0.46, hdr = 0.75, hd = 0.3, ox = 0.03, postH = H - hdr;
+    const postXs = [-W / 2 - ox + pw / 2, W / 2 + ox - pw / 2];
+    const pens = porch.type === 'kennel' ? porch.pens : 0;
+    for (let k = 1; k < pens; k++) postXs.push(-W / 2 + W * k / pens);
+    for (const x of postXs) solid(box(pw, postH, pw, M.trim, x, postH / 2, zf + ox - pw / 2, pg));
+    solid(box(W + 2 * ox, hdr + 0.06, hd, M.trim, 0, H - hdr / 2 + 0.03, zf + ox - hd / 2, pg));              // front beam
+    for (const sx of [-1, 1]) solid(box(hd, hdr, zf + ox - hd - zw, M.trim, sx * (W / 2 + ox - hd / 2), H - hdr / 2, (zw + zf + ox - hd) / 2, pg));   // side beams
+    // gable over the front: siding from the beam up to the roof, same profile as the walls
+    const shp = new THREE.Shape(), pts = geo.profileUs('front').sort((a, b) => a[0] - b[0]);
+    shp.moveTo(-W / 2, H); for (const [u, h] of pts) shp.lineTo(Math.max(-W / 2, Math.min(W / 2, u)), h); shp.lineTo(W / 2, H); shp.lineTo(-W / 2, H);
+    const gm = solid(new THREE.Mesh(new THREE.ExtrudeGeometry(shp, { depth: T, bevelEnabled: false, curveSegments: 1 }), [M.siding, M.trim]));
+    gm.position.z = zf - T; gm.castShadow = gm.receiveShadow = true; pg.add(gm);
+    // a high eave (lean-to) leaves a gap over the side beam: closed with siding
+    for (const sx of [-1, 1]) {
+      const rise = geo.topAt(sx > 0 ? 'right' : 'left', 0) - H;
+      if (rise > 0.05) solid(box(0.12, rise, zf - T - zw, plain, sx * (W / 2 - 0.06), H + rise / 2, (zw + zf - T) / 2, pg));
+    }
+    // ceiling over the porch (between the beams)
+    const cw = W + 2 * ox - 2 * hd, cd = zf + ox - hd - zw;
+    const ceil = solid(new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), plain));
+    ceil.rotation.x = Math.PI / 2; ceil.position.set(0, H - 0.02, zw + cd / 2); ceil.receiveShadow = true; pg.add(ceil);
+    if (!pens) return;
+
+    // ---- Kennel: fence along both sides, between the runs, and a gate across the front of each run
+    const chain = porch.fence === 'chain';
+    const meshMat = new THREE.MeshStandardMaterial({ map: fenceTex(chain ? 'chain' : 'wire'), transparent: true, depthWrite: false, alphaTest: 0.04, side: THREE.DoubleSide,
+      roughness: chain ? 0.45 : 0.6, metalness: chain ? 0.55 : 0.2 });
+    const tubeMat = chain ? (M.galv || (M.galv = new THREE.MeshStandardMaterial({ color: 0xb7bcbf, roughness: 0.4, metalness: 0.75 }))) : (M.blackTube || (M.blackTube = new THREE.MeshStandardMaterial({ color: 0x1d1f20, roughness: 0.55, metalness: 0.3 })));
+    const tw = chain ? 0.14 : 0.11;                                   // 1 5/8" pipe / 1 1/4" square tube
+    const tube = (len, x, y, z, axis) => {
+      const m = chain ? new THREE.Mesh(new THREE.CylinderGeometry(tw / 2, tw / 2, len, 10), tubeMat) : new THREE.Mesh(new THREE.BoxGeometry(tw, len, tw), tubeMat);
+      if (axis === 'x') m.rotation.z = Math.PI / 2; if (axis === 'z') m.rotation.x = Math.PI / 2;
+      m.position.set(x, y, z); m.castShadow = true; pg.add(m); return solid(m);
+    };
+    const fTop = postH - 0.04, fBot = 0.06, fh = fTop - fBot;
+    // one framed panel: (a, b) along its run, at a fixed x (alongZ) or z
+    const panel = (a, b, at, alongZ, { gate = false } = {}) => {
+      const len = b - a, mid = (a + b) / 2;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(len, fh), meshMat);
+      mesh.material = meshMat.clone(); mesh.material.map = tiled(meshMat.map, len, fh);
+      if (alongZ) { mesh.rotation.y = Math.PI / 2; mesh.position.set(at, fBot + fh / 2, mid); } else mesh.position.set(mid, fBot + fh / 2, at);
+      mesh.renderOrder = 2; pg.add(mesh); mesh.userData.see = true;
+      const P3 = (u, y) => (alongZ ? [at, y, u] : [u, y, at]);
+      tube(len, ...P3(mid, fTop), alongZ ? 'z' : 'x'); tube(len, ...P3(mid, fBot), alongZ ? 'z' : 'x');
+      for (const u of [a + tw / 2, b - tw / 2]) tube(fh, ...P3(u, fBot + fh / 2), 'y');
+      if (gate) {                                                       // latch and two hinges
+        const lx = b - tw / 2, hx = a + tw / 2;
+        const latch = box(0.08, 0.3, 0.12, tubeMat, ...P3(lx - 0.02, fBot + fh * 0.5)); pg.add(latch);
+        for (const y of [fBot + 0.5, fTop - 0.5]) pg.add(box(0.1, 0.12, 0.1, tubeMat, ...P3(hx - 0.04, y)));
+      }
+    };
+    const zBack = zw + 0.02, zPost = zf + ox - pw;                    // fences run from the wall to the back of the front posts
+    for (const sx of [-1, 1]) panel(zBack, zPost, postXs[sx < 0 ? 0 : 1], true);
+    for (let k = 1; k < pens; k++) panel(zBack, zPost, -W / 2 + W * k / pens, true);
+    const xs = [postXs[0], ...postXs.slice(2), postXs[1]], zg = zf + ox - pw / 2;
+    for (let i = 0; i < pens; i++) {
+      const a = xs[i] + pw / 2 + 0.03, b = xs[i + 1] - pw / 2 - 0.03, bay = b - a;
+      const gw = Math.min(bay, 3.5);
+      if (bay - gw > 0.6) { const left = i < pens / 2; panel(left ? a : a + gw + 0.02, left ? b - gw - 0.02 : b, zg, false); panel(left ? b - gw : a, left ? b : a + gw, zg, false, { gate: true }); }
+      else panel(a, b, zg, false, { gate: true });
+    }
+  }
+
   /** Rebuild the whole shed. */
   build(catalog, config) {
     const style = catalog.styles.find(s => s.id === config.style_id);
@@ -1091,7 +1204,7 @@ export class ShedScene {
     if (!colors.window) colors.window = colors[follows('window')];
     const optById = Object.fromEntries(catalog.options.map(o => [o.id, o]));
     const firstBuild = !this.geo;
-    const prevDims = this.geo && [this.geo.W, this.geo.D, this.geo.H, this.geo.peak].join();
+    const prevDims = this.geo && [this.geo.W, this.geo.Dt, this.geo.H, this.geo.peak].join();
 
     // dispose old
     const cached = new Set(Object.values(texCache));
@@ -1116,26 +1229,27 @@ export class ShedScene {
     }
     if (M.steel) M.steel.envMap = this.envTex;
     M.cw = (style.casing_trim === null || style.casing_trim === undefined || style.casing_trim === '' ? 4 : Number(style.casing_trim)) / 12;
-    const { W, D, H } = geo;
+    // D = the enclosed building (centred on zc); Dt = the whole footprint, porch included (centred on 0)
+    const { W, D, Dt, zc, H } = geo;
     const y0 = geo.floorY ?? FLOOR_Y;
     const shed = new THREE.Group(); this.root.add(shed); this._details = null;   // re-collect tiny details after a rebuild
 
     // --- Gravel pad, skids, floor
     if (this.ground) {
-      const pad = new THREE.Mesh(new THREE.PlaneGeometry(W + 4, D + 4), new THREE.MeshStandardMaterial({ map: tiled(gravelTex(), W + 4, D + 4), roughness: 1 }));
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(W + 4, Dt + 4), new THREE.MeshStandardMaterial({ map: tiled(gravelTex(), W + 4, Dt + 4), roughness: 1 }));
       pad.rotation.x = -Math.PI / 2; pad.position.y = 0.02; pad.receiveShadow = true; pad.userData.solid = true; shed.add(pad);
     }
     // skids: ends and outer faces kept just inside the siding (faces in the same plane flicker as the camera moves)
     const sk = geo.skids, skX = W / 2 - sk.w / 2 - 0.03;
-    for (const x of sk.xs) box(sk.w, sk.h, D - 0.06, M.wood, Math.max(-skX, Math.min(skX, x)), 0.025 + sk.h / 2, 0, shed).userData.solid = true;   // skids (count / spacing / lumber from the style or size)
+    for (const x of sk.xs) box(sk.w, sk.h, Dt - 0.06, M.wood, Math.max(-skX, Math.min(skX, x)), 0.025 + sk.h / 2, 0, shed).userData.solid = true;   // skids (count / spacing / lumber from the style or size)
 // floor frame: hidden inside the walls - the siding runs down over it to the skids, as on a real shed
-    box(W - 0.1, FRAME_H, D - 0.1, M.trim, 0, y0 - FRAME_H / 2, 0, shed).userData.solid = true;
+    box(W - 0.1, FRAME_H, D - 0.1, M.trim, 0, y0 - FRAME_H / 2, zc, shed).userData.solid = true;
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * T, D - 2 * T), new THREE.MeshStandardMaterial({ map: tiled(plyTex(), W, D), roughness: 0.85 }));
-    fl.rotation.x = -Math.PI / 2; fl.position.y = y0 + 0.005; fl.receiveShadow = true; fl.userData.solid = true; shed.add(fl);
+    fl.rotation.x = -Math.PI / 2; fl.position.set(0, y0 + 0.005, zc); fl.receiveShadow = true; fl.userData.solid = true; shed.add(fl);
 
     // --- Walls (with openings cut out)
     const wallXf = {
-      front: [0, D / 2, 0], back: [0, -D / 2, Math.PI], right: [W / 2, 0, Math.PI / 2], left: [-W / 2, 0, -Math.PI / 2],
+      front: [0, zc + D / 2, 0], back: [0, zc - D / 2, Math.PI], right: [W / 2, zc, Math.PI / 2], left: [-W / 2, zc, -Math.PI / 2],
     };
     this.wallGroups = {};
     const placed = (config.items || []).map(it => ({ it, o: optById[it.option_id] })).filter(r => r.o);
@@ -1187,8 +1301,9 @@ export class ShedScene {
     // --- Corner boards
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const h = geo.H + geo.prof(geo.ridgeAlongZ ? sx * geo.s : sz * geo.s);
-      box(cornerW, h + FRAME_H, cornerW, M.trim, sx * (W / 2 + 0.06 - cornerW / 2), y0 + (h - FRAME_H) / 2, sz * (D / 2 + 0.06 - cornerW / 2), shed).userData.solid = true;
+      box(cornerW, h + FRAME_H, cornerW, M.trim, sx * (W / 2 + 0.06 - cornerW / 2), y0 + (h - FRAME_H) / 2, zc + sz * (D / 2 + 0.06 - cornerW / 2), shed).userData.solid = true;
     }
+    if (geo.porch) this.buildPorch(shed, geo, M, { y0, cornerW, fasciaH });
 
     // --- Roof
     const roofG = new THREE.Group(); roofG.position.y = y0 + H; shed.add(roofG); this.roofGroup = roofG;
@@ -1404,7 +1519,9 @@ export class ShedScene {
         face.position.z = zs > 0 ? RL : -RL - rt; face.castShadow = true; face.userData.solid = true; roofG.add(face);
         if (metalRoof) {
           const legW = Math.max(0.05, rakeLeg); // leg that laps onto the roof panels
-          const leg = new THREE.Mesh(new THREE.ExtrudeGeometry(strip(rakeTop, plumb(offLine(th + 0.004))), { depth: legW, bevelEnabled: false }), rakeMat);
+          // its ends stop 1/4" short of the fascia face: cut in line with it, the two faces flickered
+          const tuck = line => { const l = plumb(line); l[0] = atX(l[0], l[1], XL + 0.02); l[nSeg] = atX(l[nSeg - 1], l[nSeg], XR - 0.02); return l; };
+          const leg = new THREE.Mesh(new THREE.ExtrudeGeometry(strip(tuck(rakeTop), tuck(offLine(th + 0.004))), { depth: legW, bevelEnabled: false }), rakeMat);
           leg.position.z = zs > 0 ? RL - legW : -RL; leg.castShadow = true; leg.userData.solid = true; roofG.add(leg);
         }
       }
@@ -1428,7 +1545,8 @@ export class ShedScene {
         case 'opening': if (!wg) continue; holder.position.set(p.offset, p.elev, -T / 2); parent = wg; break;
         case 'wall_exterior': if (!wg) continue; holder.position.set(p.offset, p.elev, 0); parent = wg; break;
         case 'wall_interior': case 'floor': if (!wg) continue; holder.position.set(p.offset, p.elev, -T - 0.01); holder.rotation.y = Math.PI; parent = wg; break;
-        case 'ground': if (!wg) continue; holder.position.set(p.offset, -y0, 0.02); parent = wg; break;
+        // a ramp on the porch side goes up to the porch deck
+        case 'ground': if (!wg) continue; holder.position.set(p.offset, -y0, 0.02 + (it.wall === 'front' ? geo.P : 0)); parent = wg; break;
         case 'loft': {
           if (!wg) continue;
           const L = geo.wallLen(it.wall) - 2 * T - 0.05, dd = Number(o.depth) || 4;
@@ -1439,7 +1557,7 @@ export class ShedScene {
           continue;
         }
         case 'ceiling': {
-          holder.position.set(0, y0 + H - 0.45, Math.max(-D / 2 + 1, Math.min(D / 2 - 1, it.offset || 0)));
+          holder.position.set(0, y0 + H - 0.45, zc + Math.max(-D / 2 + 1, Math.min(D / 2 - 1, it.offset || 0)));
           if (!geo.ridgeAlongZ) holder.position.set(Math.max(-W / 2 + 1, Math.min(W / 2 - 1, it.offset || 0)), y0 + H - 0.45, 0);
           parent = shed; break;
         }
@@ -1463,6 +1581,7 @@ export class ShedScene {
       }
       const model = buildKind(o.kind || 'box', kindW, kindH, kindD, MI, { floorY: y0, opt: o, elev: p.elev, item: it });
       if (Number(o.slanted_corners) && o.placement === 'opening') slantCorners(model, kindW, kindH, M);
+      if (doorSwing(o, it)?.mirrored) model.scale.x = -1;   // hinges on the other side: the same door, mirrored
       holder.add(model);
       if (o.model_url) {
         loadGLB(o.model_url).then(src => {
@@ -1476,9 +1595,9 @@ export class ShedScene {
       parent.add(holder); this.items.set(it.uid, holder); tagDeep(holder, it.uid);
     }
 
-    this.interiorLight.position.set(0, y0 + H - 0.5, 0);
+    this.interiorLight.position.set(0, y0 + H - 0.5, zc);
     this.setInterior(this.interior);
-    const dims = [geo.W, geo.D, geo.H, geo.peak].join();
+    const dims = [geo.W, geo.Dt, geo.H, geo.peak].join();
     if (firstBuild) this.frame('front34', false); else if (dims !== prevDims) this.frame(this.lastView || 'front34');
     if (this.selected && !this.items.has(this.selected)) this.selected = null;
     this.select(this.selected);
