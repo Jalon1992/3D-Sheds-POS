@@ -623,6 +623,38 @@ test('quote wording: no tax rate says "Tax not included"; no delivery fee shows 
   await setS({ delivery_note: 'Free delivery within 50 miles' });
 });
 
+test('door swing: in/out and hinge side per door type (admin) and per door (quote); shown on lines and drawings', async () => {
+  const cat = (await anon.get('/api/v1/catalog')).data;
+  const { doorSwing } = await import('../public/js/shared/geometry.js');
+  const { defaultConfig } = await import('../public/js/shared/pricing.js');
+  const { floorPlanSVG } = await import('../public/js/shared/floorplan.js'), { elevationSVG } = await import('../public/js/shared/elevations.js');
+  const single = cat.options.find(o => o.kind === 'door_panel'), dbl = cat.options.find(o => o.kind === 'door_carriage_double'), roll = cat.options.find(o => o.kind === 'door_rollup');
+  assert.deepEqual(doorSwing(single), { swing: 'in', hinge: 'right', leaves: 1, mirrored: false, text: 'swings in, hinges on the right' }, 'standard: swings in, its own hinge side');
+  assert.equal(doorSwing(single, { swing: 'out', hinge: 'left' }).mirrored, true);
+  assert.equal(doorSwing(dbl, { hinge: 'left' }).hinge, null, 'double doors hinge on both edges');
+  if (roll) assert.equal(doorSwing(roll), null, 'roll-up doors do not swing');
+  // admin default, checked
+  const bad = (await admin.patch(`/api/v1/options/${single.id}`, { swing_default: 'sideways', hinge_default: 'up' })).data;
+  assert.deepEqual([bad.swing_default, bad.hinge_default], [null, null]);
+  await admin.patch(`/api/v1/options/${single.id}`, { swing_default: 'out', hinge_default: 'left' });
+  const cat2 = (await anon.get('/api/v1/catalog')).data, st = cat2.styles.find(s => s.standard_options?.some(x => x.option_id === single.id)) || cat2.styles[0];
+  const cfg = defaultConfig(cat2, st.id, st.sizes[0].id);
+  if (!cfg.items.some(i => i.option_id === single.id)) cfg.items.push({ uid: 'd1', option_id: single.id, wall: 'back', offset: 0 });
+  const it = cfg.items.find(i => i.option_id === single.id);
+  let p = (await anon.post('/api/v1/price', cfg)).data;
+  assert.match(p.lines.find(l => l.option_id === single.id).detail, /swings out, hinges on the left/, 'the default shows on the quote');
+  // per door on the quote; junk values dropped
+  it.swing = 'in'; it.hinge = 'right'; p = (await anon.post('/api/v1/price', cfg)).data;
+  assert.match(p.lines.find(l => l.option_id === single.id).detail, /swings in, hinges on the right/);
+  const q = (await admin.post('/api/v1/quotes', { config: { ...cfg, items: cfg.items.map(i => (i === it ? { ...i, swing: 'up', hinge: 'middle' } : i)) }, customer: { first_name: 'Swing', last_name: 'Test', email: 'swing@example.com', zip: '38301' } })).data;
+  const saved = (await admin.get(`/api/v1/quotes/${q.id}`)).data.config.items.find(i => i.option_id === single.id);
+  assert.equal(saved.swing, undefined); assert.equal(saved.hinge, undefined);
+  // drawings draw it
+  assert.match(floorPlanSVG(cat2, cfg), /Door swings as shown/);
+  for (const w of ['front', 'back', 'left', 'right']) assert.doesNotMatch(elevationSVG(cat2, cfg, w).svg, /NaN|undefined/);
+  await admin.patch(`/api/v1/options/${single.id}`, { swing_default: null, hinge_default: null });
+});
+
 test('Skids: how many and how far apart, set on the style or per size; drawn in 3D, elevations, floor plan and drawings', async () => {
   const { skidLayout } = await import('../public/js/shared/geometry.js');
   const r = (st, w, z = {}) => { const k = skidLayout(st, { width: w, ...z }); return [k.count, k.spacingIn, k.xs.map(x => Math.round(x * 12))]; };

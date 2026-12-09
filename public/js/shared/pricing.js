@@ -1,7 +1,7 @@
 // Shared pricing + configuration helpers. Used by the browser AND the server
 // (the server re-prices every quote with this same code, so prices can't be tampered with).
 
-import { shedGeometry, roofArea, WALLS, wallLength, canPlace, findSpot, gableMode, resolvePlacement, porchInfo, penCentres } from './geometry.js';
+import { shedGeometry, roofArea, WALLS, wallLength, canPlace, findSpot, gableMode, resolvePlacement, porchInfo, penCentres, doorSwing } from './geometry.js';
 export { WALLS, wallLength };
 
 /** Roofing materials. Admin can rename/re-price these in Settings → Roofing. */
@@ -236,6 +236,7 @@ function lineDetail(o, it) {
   if (lengthChoices(o).length && Number(it.w) > 0) d.push(`${inchTxt(Number(it.w))} long`);
   if (isWindow(o) && Number.isFinite(Number(it.elev)) && it.elev !== null && it.elev !== '' && it.elev !== undefined) d.push(`bottom ${Math.round(Number(it.elev) * 12)}" off floor`);
   if (it.gable) d.push('in gable');
+  const sw = doorSwing(o, it); if (sw) d.push(sw.text);
   return d.join(' · ');
 }
 export function priceConfig(catalog, config) {
@@ -432,6 +433,8 @@ export function sanitizeConfig(catalog, raw) {
       ...(i.gable && optById[Number(i.option_id)]?.gable_mode === 'allow' ? { gable: true } : {}),
       ...(i.package_of ? { package_of: String(i.package_of).slice(0, 60) } : {}),
       ...(finite(i.elev) ? { elev: clampNum(i.elev, 0, 30) } : {}),
+      ...(doorSwing(optById[Number(i.option_id)]) && (i.swing === 'in' || i.swing === 'out') ? { swing: i.swing } : {}),
+      ...(doorSwing(optById[Number(i.option_id)])?.leaves === 1 && (i.hinge === 'left' || i.hinge === 'right') ? { hinge: i.hinge } : {}),
       ...(doorColorMode(optById[Number(i.option_id)]) === 'custom' && doorColorChoices(catalog, optById[Number(i.option_id)]).some(c => c.id === Number(i.color_id)) ? { color_id: Number(i.color_id) } : {}),
     }));
   for (const it of items) {

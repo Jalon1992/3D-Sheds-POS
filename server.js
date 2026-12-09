@@ -342,7 +342,7 @@ const TABLES = {
   styles: ['skid_size', 'skid_count', 'skid_spacing', 'name', 'description', 'image_url', 'roof_type', 'ridge_axis', 'wall_height', 'roof_pitch', 'roof_pitch_lower', 'roof_pitch_back', 'gambrel_break', 'gambrel_lower_len', 'gambrel_upper_len', 'rake_tail', 'overhang', 'gable_overhang', 'overhang_right', 'fascia_size', 'rake_size', 'metal_rake_size', 'metal_rake_leg', 'roof_edge', 'rake_cap_size', 'drip_edge_size', 'drip_edge_color', 'corner_trim', 'casing_trim', 'porch_type', 'porch_depth', 'kennel_pens', 'kennel_fence', 'siding_type', 'trim_type', 'roof_material', 'roof_choices', 'available_options', 'standard_options', 'default_colors', 'active', 'sort'],
   sizes: ['style_id', 'width', 'depth', 'price', 'hip_len', 'upper_len', 'skid_size', 'skid_count', 'skid_spacing', 'porch_depth', 'kennel_pens', 'active', 'sort'],
   colors: ['name', 'hex', 'category', 'uses', 'material', 'price', 'active', 'sort'],
-  options: ['name', 'description', 'category', 'kind', 'placement', 'swap_group', 'width', 'height', 'depth', 'elevation', 'gable_mode', 'package_items', 'package_only', 'grid_top', 'grid_bottom', 'length_choices', 'only_styles', 'garage_panel', 'door_color_mode', 'door_color_id', 'door_colors', 'garage_windows', 'insulated', 'slanted_corners', 'no_corner_trim', 'trim_frame', 'price', 'price_unit', 'model_url', 'image_url', 'plan_label', 'max_qty', 'active', 'sort'],
+  options: ['name', 'description', 'category', 'kind', 'placement', 'swap_group', 'width', 'height', 'depth', 'elevation', 'gable_mode', 'package_items', 'package_only', 'grid_top', 'grid_bottom', 'length_choices', 'only_styles', 'garage_panel', 'door_color_mode', 'door_color_id', 'door_colors', 'garage_windows', 'insulated', 'slanted_corners', 'no_corner_trim', 'trim_frame', 'swing_default', 'hinge_default', 'price', 'price_unit', 'model_url', 'image_url', 'plan_label', 'max_qty', 'active', 'sort'],
   webhooks: ['name', 'url', 'events', 'secret', 'headers', 'active'],
 };
 function clean(table, body) {
@@ -363,6 +363,8 @@ function clean(table, body) {
     if ((k === 'skid_size') && !['4x4', '4x6', '6x6'].includes(v)) v = null;
     if (k === 'garage_panel' && !['standard', 'carriage'].includes(v)) v = null;
     if (k === 'porch_type' && !['porch', 'kennel'].includes(v)) v = null;
+    if (k === 'swing_default' && !['in', 'out'].includes(v)) v = null;
+    if (k === 'hinge_default' && !['left', 'right'].includes(v)) v = null;
     if (k === 'kennel_fence' && !['wire', 'chain'].includes(v)) v = null;
     if (k === 'porch_depth') v = Number(v) > 0 ? Math.min(20, Number(v)) : null;
     if (k === 'kennel_pens') v = Number(v) >= 1 ? Math.min(6, Math.round(Number(v))) : null;
