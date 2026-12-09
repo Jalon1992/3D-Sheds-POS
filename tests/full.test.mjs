@@ -569,6 +569,8 @@ test('Porches and dog kennels: porch on the front, set-back wall, runs with a do
   assert.equal(porchInfo(cabin, cabin.sizes.find(z => z.depth === 24)).depth, 6, 'per-size porch depth');
   assert.equal(porchInfo({ ...cabin, ridge_axis: 'width' }, z16), null, 'no porch when the roof runs across (front is not a gable end)');
   assert.equal(porchInfo(cabin, { width: 8, depth: 6 }).depth, 2, 'shortened to leave 4 ft inside'); assert.equal(porchInfo(cabin, { width: 8, depth: 4.5 }), null, 'no room for one');
+  assert.deepEqual([porchInfo(cabin, z16).beam * 12, porchInfo(cabin, z16).post * 12], [7.25, 5.5], 'standard beam and post');
+  assert.deepEqual([porchInfo({ ...cabin, porch_beam: 5.5 }, z16).beam * 12, porchInfo({ ...cabin, porch_post: 40 }, z16).post * 12], [5.5, 16], 'adjustable, within limits');
   // a per-foot-of-wall option (loft) on a side wall is priced on the 12' wall, not 16'
   const loft = cat.options.find(o => o.price_unit === 'per_ft_wall');
   if (loft) assert.equal(optionPrice(loft, z16, 1, 'left', null, cabin), loft.price * 12);
@@ -595,8 +597,8 @@ test('Porches and dog kennels: porch on the front, set-back wall, runs with a do
     if (w === 'left') assert.match(svg, new RegExp(`${st.porch_type === 'kennel' ? 'run' : 'porch'}</text>`), 'side view marks the porch');
   }
   // admin: settings are checked; per-size porch depth and runs are kept
-  const bad = (await admin.patch(`/api/v1/styles/${ken.id}`, { porch_type: 'deck', porch_depth: -2, kennel_pens: 40, kennel_fence: 'barbed' })).data;
-  assert.deepEqual([bad.porch_type, bad.porch_depth, bad.kennel_pens, bad.kennel_fence], [null, null, 6, null]);
+  const bad = (await admin.patch(`/api/v1/styles/${ken.id}`, { porch_type: 'deck', porch_depth: -2, kennel_pens: 40, kennel_fence: 'barbed', porch_beam: 99, porch_post: 'x' })).data;
+  assert.deepEqual([bad.porch_type, bad.porch_depth, bad.kennel_pens, bad.kennel_fence, bad.porch_beam, bad.porch_post], [null, null, 6, null, 16, null]);
   await admin.patch(`/api/v1/styles/${ken.id}`, { porch_type: 'kennel', porch_depth: 6, kennel_pens: null, kennel_fence: 'chain' });
   const sizes = (await admin.get(`/api/v1/sizes?style_id=${ken.id}`)).data.map(z => (z.width === 12 ? { ...z, porch_depth: 7, kennel_pens: 4 } : z));
   const saved = (await admin.put(`/api/admin/styles/${ken.id}/sizes`, sizes)).data.find(z => z.width === 12);
@@ -621,6 +623,17 @@ test('quote wording: no tax rate says "Tax not included"; no delivery fee shows 
   await setS({ delivery_note: 'Free delivery within 60 miles' });
   assert.equal((await anon.get('/api/v1/catalog')).data.settings.delivery_note, 'Free delivery within 60 miles');
   await setS({ delivery_note: 'Free delivery within 50 miles' });
+});
+
+test('sizes are always kept smallest to largest (width, then depth)', async () => {
+  const st = (await admin.get('/api/admin/catalog')).data.styles[0];
+  const orig = (await admin.get(`/api/v1/sizes?style_id=${st.id}`)).data;
+  const shuffled = [...orig].reverse().concat([{ width: 6, depth: 10, price: 999, active: 1 }, { width: 8, depth: 14, price: 999, active: 1 }]);
+  const saved = (await admin.put(`/api/admin/styles/${st.id}/sizes`, shuffled)).data;
+  const key = z => z.width * 1000 + z.depth;
+  assert.deepEqual(saved.map(key), [...saved].sort((a, b) => key(a) - key(b)).map(key));
+  assert.deepEqual(saved.map(z => z.sort), saved.map((_, i) => i));
+  await admin.put(`/api/admin/styles/${st.id}/sizes`, orig);
 });
 
 test('door swing: in/out and hinge side per door type (admin) and per door (quote); shown on lines and drawings', async () => {
