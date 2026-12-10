@@ -841,8 +841,7 @@ async function downloadQuotePDF(btn) {
     const quote = { ...q, config: state.config, pricing_lines: p.lines, pricing: { ...(q.pricing || {}), tax_rate: p.tax_rate },
       created_at: new Date().toISOString().replace('T', ' ').slice(0, 19), dealer: p.dealer || q.dealer || null };
     const priced = showPrices() && q.pricing && !q.pricing.hidden;
-    // the customer's copy shows a 3D picture of each side instead of the measured elevations
-    const blob = await buildDrawingPackage(state.catalog, quote, { company: S().company_name || '', withPricing: priced, terms: priced ? S().quote_terms || '' : '', sides: '3d', money: fmt });
+    const blob = await buildDrawingPackage(state.catalog, quote, { company: S().company_name || '', withPricing: priced, terms: priced ? S().quote_terms || '' : '', money: fmt });
     saveBlob(blob, `${q.number}-${priced ? 'quote' : 'design'}.pdf`); toast(priced ? 'Quote PDF downloaded' : 'Design PDF downloaded');
   } catch (e) { console.error(e); toast('Could not build the PDF'); }
   finally { btn.disabled = false; btn.innerHTML = label; }

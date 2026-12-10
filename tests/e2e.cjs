@@ -136,7 +136,7 @@ const watch = (page, who) => {
       contractId = await sales.evaluate(() => Number(location.hash.match(/contracts\/(\d+)/)[1]));
       await sales.waitForSelector('#kPdf canvas', { timeout: 30000 });
       const k = await sales.evaluate(async id => (await fetch('/api/pos/contracts/' + id)).json(), contractId);
-      assert(k.pages.length === 6, 'contract pages ' + k.pages.length); assert(k.signers.length === 3, 'signers'); assert(k.summary.rto.term_months === '48', 'term');
+      assert(k.pages.length === 5, 'contract pages ' + k.pages.length);   // 2-page template + 3 drawing sheets (3D, floor plan, 3D views) assert(k.signers.length === 3, 'signers'); assert(k.summary.rto.term_months === '48', 'term');
     });
 
     let links;
