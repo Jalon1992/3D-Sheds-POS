@@ -1,6 +1,6 @@
 import { priceNotes } from './shared/pricing.js';
-// Drawing package: one PDF per quote with a 3D cover + spec sheet, the floor plan, and either all four measured
-// elevations (contract and shop copies) or a 3D picture of each side (the customer's download).
+// Drawing package: one PDF per quote with a 3D cover + spec sheet, the floor plan and a 3D picture of each side.
+// (sides: 'elevations' instead gives the two sheets of measured elevations; nothing asks for them now.)
 // Uses jsPDF + svg2pdf (loaded as /vendor/pdf/*.umd.min.js → window.jspdf).
 import * as THREE from 'three';
 import { ShedScene } from './shed3d.js';
@@ -100,7 +100,7 @@ export async function render3D(catalog, config, views = 'front34') {
  * @param quote   formatted quote (as returned by GET /api/v1/quotes/:id) incl. config + pricing_lines
  * @returns Blob (application/pdf)
  */
-export async function buildDrawingPackage(catalog, quote, { company = '', withPricing = false, terms = '', showTier = false, initials = false, sides = 'elevations', money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } = {}) {
+export async function buildDrawingPackage(catalog, quote, { company = '', withPricing = false, terms = '', showTier = false, initials = false, sides = '3d', money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } = {}) {
   await loadPdfLibs();
   const { jsPDF } = window.jspdf || {};
   if (!jsPDF) throw new Error('PDF library failed to load');
