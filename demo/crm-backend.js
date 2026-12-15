@@ -3,7 +3,7 @@
 // Files (templates, contracts) live in IndexedDB; everything else in localStorage with the rest of the demo.
 import { api, hooks, setReady } from './backend.js';
 import { can, permissionsFor } from '../src/permissions.js';
-import { FIELD_TYPES, TAGS, DEFAULT_RTO, rtoCalc, saleTypeLabel, usd, DRAWING_INITIALS_BOX } from '../public/js/shared/contract.js';
+import { FIELD_TYPES, TAGS, DEFAULT_RTO, rtoCalc, saleTypeLabel, usd, DRAWING_INITIALS_BOX, contractPrice, cleanAdjust } from '../public/js/shared/contract.js';
 import { buildData, signerFirst } from '../public/js/shared/contract-data.js';
 import { inspectPdf, preparePdf, finalizePdf, sha256, buildSampleTemplate } from '../src/contract-pdf.js';
 import { DEFAULT_SALES_STAGES, DEFAULT_ORDER_STAGES } from '../public/js/shared/stages.js';
@@ -247,7 +247,7 @@ on('GET', /^\/api\/admin\/reports$/, (m, b, url) => {
 // ---- Point of sale ----------------------------------------------------------------
 const customTags = f => [...new Set((f || []).filter(x => x.type === 'data' && String(x.tag).startsWith('custom:')).map(x => String(x.tag).slice(7)))];
 const signLink = t => `sign.html#${t}`;
-on('GET', /^\/api\/pos\/meta$/, () => json({ field_types: FIELD_TYPES, tags: TAGS, rto: D().settings.rto || DEFAULT_RTO, cash_deposit_pct: D().settings.cash_deposit_pct ?? 10, tax_rate: D().settings.tax_rate || 0, messaging: { sms: true, email: true, test_mode: true },
+on('GET', /^\/api\/pos\/meta$/, () => json({ field_types: FIELD_TYPES, tags: TAGS, rto: D().settings.rto || DEFAULT_RTO, cash_deposit_pct: D().settings.cash_deposit_pct ?? 10, tax_rate: D().settings.tax_rate || 0, tax_delivery: !!D().settings.tax_delivery, messaging: { sms: true, email: true, test_mode: true },
   templates: D().templates.filter(t => t.active).map(t => ({ id: t.id, name: t.name, sale_type: t.sale_type, pages: t.pages, append_drawings: t.append_drawings, initial_drawings: t.initial_drawings, custom: customTags(t.fields), roles: [...new Set(t.fields.filter(f => f.role).map(f => f.role))] })) }));
 on('GET', /^\/api\/pos\/templates$/, () => json(D().templates.map(t => ({ ...t, used: D().contracts.filter(k => k.template_id === t.id).length }))));
 on('GET', /^\/api\/pos\/templates\/(\d+)$/, m => { const t = D().templates.find(x => x.id === +m[1]); return t ? json(t) : err('Not found', 404); });
@@ -311,8 +311,9 @@ on('POST', /^\/api\/pos\/contracts$/, async (m, b) => {
   if (!contact) contact = upsert({ first_name: signerFirst(cust.name), last_name: String(cust.name).split(/\s+/).slice(1).join(' '), email: cust.email, phone: cust.phone }, 'Point of sale').contact;
   const cob = p.signers?.cobuyer?.name ? p.signers.cobuyer : null;
   const custom = { ...(p.custom || {}) };
-  const pr = q?.pricing || {}, total = Number(pr.total ?? q?.total) || 0;
-  const rto = sale_type === 'rto' ? { ...rtoCalc((+pr.subtotal || 0) + (+pr.delivery || 0) || total, p.rto?.term_months, s.rto || DEFAULT_RTO, s.tax_rate, +p.rto?.monthly_override || null), first_payment_date: p.rto?.first_payment_date || '' } : null;
+  const pr = q?.pricing || {}, adjust = cleanAdjust(p.adjust), cp = contractPrice({ ...pr, tax_rate: pr.tax_rate ?? s.tax_rate }, adjust, { tax_delivery: s.tax_delivery });
+  const total = cp.changed ? cp.total : Number(pr.total ?? q?.total) || 0;
+  const rto = sale_type === 'rto' ? { ...rtoCalc((cp.changed ? cp.pre_tax : (+pr.subtotal || 0) + (+pr.delivery || 0)) || total, p.rto?.term_months, s.rto || DEFAULT_RTO, s.tax_rate, +p.rto?.monthly_override || null), first_payment_date: p.rto?.first_payment_date || '' } : null;
   const cash = { deposit: p.cash?.deposit != null && p.cash.deposit !== '' ? Number(p.cash.deposit) : Math.round(total * (+s.cash_deposit_pct || 0)) / 100 };
   if (sale_type === 'cash' && (!Number.isFinite(cash.deposit) || cash.deposit < 0)) return err("The deposit can't be negative.");
   if (sale_type === 'cash' && total > 0 && cash.deposit > total + 0.005) return err(`The deposit ($${cash.deposit.toFixed(2)}) is more than the contract total ($${total.toFixed(2)}).`);
@@ -320,7 +321,7 @@ on('POST', /^\/api\/pos\/contracts$/, async (m, b) => {
   const id = nextId();
   const revision = prev ? Math.max(...versions(prev).map(v => v.revision)) + 1 : 1;
   const number = prev ? `${D().contracts.find(y => y.id === groupOf(prev)).number}-R${revision}` : 'C-' + (10000 + D().contracts.filter(y => !y.group_id).length + 1);
-  const data = buildData({ q, fq: q ? fmt(q) : null, contact, sale_type, signers: { customer: cust, cobuyer: cob }, rto, cash, custom, user: me(), number, s });
+  const data = buildData({ q, fq: q ? fmt(q) : null, contact, sale_type, signers: { customer: cust, cobuyer: cob }, rto, cash, custom, user: me(), number, s, price: cp });
   const getBytes = async k => { const f = b.get(k); return f ? new Uint8Array(await f.arrayBuffer()) : null; };
   let prep; const drawings = await getBytes('drawings');
   try { prep = await preparePdf({ templateBytes: files.get(t.file), fields: t.fields, data, rendering: await getBytes('rendering'), floorplan: await getBytes('floorplan'), drawingsBytes: drawings, appendDrawings: !!t.append_drawings }); }
@@ -333,7 +334,7 @@ on('POST', /^\/api\/pos\/contracts$/, async (m, b) => {
   if (roles.has('company')) { const rep = D().users.find(u => u.id === +p.company_signer_id) || me(); signers.push({ id: nextId(), role: 'company', name: rep.name || rep.email, email: rep.email, token: tok(), status: 'pending', user_id: rep.id }); }
   const k = { id, number, quote_id: q?.id || null, contact_id: contact.id, opportunity_id: opp?.id || null, template_id: t.id, template_name: t.name, sale_type, status: 'draft', data, fields, pages: prep.pages, prepared_file: putFile(prep.bytes), prepared_hash: sha256(prep.bytes), total, dealer_id: q?.dealer_id || null, created_by: me().id, created_at: now(), expires_at: now(-30 * 864e5), signers, events: [],
     group_id: prev ? groupOf(prev) : null, revision, change_note: prev ? (p.change_note || '') : null,
-    payload: { quote_id: q?.id || null, contact_id: contact.id, template_id: t.id, sale_type, signers: { customer: cust, cobuyer: cob }, company_signer_id: p.company_signer_id || null, custom, rto: p.rto || null, cash: p.cash || null } };
+    payload: { quote_id: q?.id || null, contact_id: contact.id, template_id: t.id, sale_type, signers: { customer: cust, cobuyer: cob }, company_signer_id: p.company_signer_id || null, custom, rto: p.rto || null, cash: p.cash || null, adjust } };
   ev(k, prev ? `Created as revision ${revision} of ${prev.number}` : 'Created', `${t.name} · ${saleTypeLabel(sale_type)} · ${usd(total)}${prev && p.change_note ? ' · ' + p.change_note : ''}`);
   if (prev) { prev.prev_status = prev.status; prev.status = 'superseded'; prev.superseded_by = id; prev.superseded_at = now(); ev(prev, 'Replaced by a revised version', `${number}${p.change_note ? ' · ' + p.change_note : ''} — this version's signing links no longer work`); }
   act(contact.id, 'contract', `Contract ${number} prepared (${saleTypeLabel(sale_type)}, ${usd(total)})`, opp?.id);
