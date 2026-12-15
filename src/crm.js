@@ -138,7 +138,8 @@ export async function onQuoteCreated(q, baseUrl, formatted, { contact_id = null,
   if (pos && pipe && !opp) opp = get("SELECT * FROM opportunities WHERE contact_id = ? AND pipeline_id = ? ORDER BY (status = 'open') DESC, id DESC LIMIT 1", contact.id, pipe.id);
   const title = `${q.style_name} ${q.size_label}`;
   if (opp) {
-    run("UPDATE opportunities SET quote_id = ?, value = ?, title = ?, updated_at = datetime('now') WHERE id = ?", q.id, q.total || 0, title, opp.id);
+    // a value typed in by hand (the agreed or sold amount) is kept when the customer sends a new design
+    run("UPDATE opportunities SET quote_id = ?, value = CASE WHEN value_manual = 1 THEN value ELSE ? END, title = ?, updated_at = datetime('now') WHERE id = ?", q.id, q.total || 0, title, opp.id);
   } else if (pipe) {
     const r = run('INSERT INTO opportunities (contact_id, quote_id, pipeline_id, stage, title, value, dealer_id, assigned_to) VALUES (?,?,?,?,?,?,?,?)',
       contact.id, q.id, pipe.id, firstStage, title, q.total || 0, q.dealer_id || contact.dealer_id || null, contact.assigned_to || null);
@@ -446,7 +447,14 @@ export function crmRouter({ baseUrl }) {
     }
     if (crmEdit) {
       for (const k of ['title', 'sale_type']) if (k in b) upd[k] = s500(b[k]);
-      if ('value' in b) upd.value = Number(b.value) || 0;
+      if ('value' in b) {
+        const v = Math.max(0, Math.min(1e8, Math.round((Number(String(b.value).replace(/[$,\s]/g, '')) || 0) * 100) / 100));
+        if (v !== Number(o.value || 0)) {
+          upd.value = v; upd.value_manual = 1;
+          const m = n => '$' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+          addActivity(o.contact_id, 'system', `${o.order_number || o.title || 'Opportunity'}: value changed from ${m(o.value)} to ${m(v)}`, req.user.id, o.id);
+        }
+      }
       if ('status' in b && ['open', 'won', 'lost'].includes(b.status)) upd.status = b.status;
       if ('assigned_to' in b) upd.assigned_to = b.assigned_to ? Number(b.assigned_to) : null;
     }

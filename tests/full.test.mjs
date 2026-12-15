@@ -625,6 +625,27 @@ test('quote wording: no tax rate says "Tax not included"; no delivery fee shows 
   await setS({ delivery_note: 'Free delivery within 50 miles' });
 });
 
+test('CRM: the value of a deal can be changed by hand, is logged, and a new design keeps it', async () => {
+  const cat = (await anon.get('/api/v1/catalog')).data, st = cat.styles[0], z = st.sizes[0];
+  const { defaultConfig } = await import('../public/js/shared/pricing.js');
+  const email = `value-${Date.now()}@example.com`, cust = { first_name: 'Val', last_name: 'Ue', email, phone: '+15555550142', zip: '38301' };
+  await admin.post('/api/v1/quotes', { config: defaultConfig(cat, st.id, z.id), customer: cust });
+  const list = (await admin.get(`/api/crm/contacts?q=${encodeURIComponent(email)}`)).data;
+  const cid = list.data[0].id;
+  let c = (await admin.get(`/api/crm/contacts/${cid}`)).data, o = c.opportunities[0];
+  assert.ok(o.value > 0, 'a lead comes in with the design total');
+  const r = await admin.patch(`/api/crm/opportunities/${o.id}`, { value: '$7,250.50' });
+  assert.equal(r.status, 200);
+  c = (await admin.get(`/api/crm/contacts/${cid}`)).data;
+  assert.equal(c.opportunities[0].value, 7250.5);
+  assert.ok(c.timeline.some(a => /value changed from \$[\d,.]+ to \$7,250\.5/.test(a.body)), 'the change is in the history');
+  // a new design from the same customer keeps the amount typed in
+  await admin.post('/api/v1/quotes', { config: defaultConfig(cat, st.id, st.sizes.at(-1).id), customer: cust });
+  c = (await admin.get(`/api/crm/contacts/${cid}`)).data;
+  assert.equal(c.opportunities.find(x => x.id === o.id).value, 7250.5);
+  assert.equal((await admin.patch(`/api/crm/opportunities/${o.id}`, { value: -5 })).data.value, 0, 'never below zero');
+});
+
 test('sizes are always kept smallest to largest (width, then depth)', async () => {
   const st = (await admin.get('/api/admin/catalog')).data.styles[0];
   const orig = (await admin.get(`/api/v1/sizes?style_id=${st.id}`)).data;
