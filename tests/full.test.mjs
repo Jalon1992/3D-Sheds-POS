@@ -625,6 +625,27 @@ test('quote wording: no tax rate says "Tax not included"; no delivery fee shows 
   await setS({ delivery_note: 'Free delivery within 50 miles' });
 });
 
+test('CRM: the value of a deal can be changed by hand, is logged, and a new design keeps it', async () => {
+  const cat = (await anon.get('/api/v1/catalog')).data, st = cat.styles[0], z = st.sizes[0];
+  const { defaultConfig } = await import('../public/js/shared/pricing.js');
+  const email = `value-${Date.now()}@example.com`, cust = { first_name: 'Val', last_name: 'Ue', email, phone: '+15555550142', zip: '38301' };
+  await admin.post('/api/v1/quotes', { config: defaultConfig(cat, st.id, z.id), customer: cust });
+  const list = (await admin.get(`/api/crm/contacts?q=${encodeURIComponent(email)}`)).data;
+  const cid = list.data[0].id;
+  let c = (await admin.get(`/api/crm/contacts/${cid}`)).data, o = c.opportunities[0];
+  assert.ok(o.value > 0, 'a lead comes in with the design total');
+  const r = await admin.patch(`/api/crm/opportunities/${o.id}`, { value: '$7,250.50' });
+  assert.equal(r.status, 200);
+  c = (await admin.get(`/api/crm/contacts/${cid}`)).data;
+  assert.equal(c.opportunities[0].value, 7250.5);
+  assert.ok(c.timeline.some(a => /value changed from \$[\d,.]+ to \$7,250\.5/.test(a.body)), 'the change is in the history');
+  // a new design from the same customer keeps the amount typed in
+  await admin.post('/api/v1/quotes', { config: defaultConfig(cat, st.id, st.sizes.at(-1).id), customer: cust });
+  c = (await admin.get(`/api/crm/contacts/${cid}`)).data;
+  assert.equal(c.opportunities.find(x => x.id === o.id).value, 7250.5);
+  assert.equal((await admin.patch(`/api/crm/opportunities/${o.id}`, { value: -5 })).data.value, 0, 'never below zero');
+});
+
 test('sizes are always kept smallest to largest (width, then depth)', async () => {
   const st = (await admin.get('/api/admin/catalog')).data.styles[0];
   const orig = (await admin.get(`/api/v1/sizes?style_id=${st.id}`)).data;
@@ -848,6 +869,30 @@ test('workflow: a sale end to end with tax + delivery; contract totals match the
   // the dashboard counts it once
   const rep = (await admin.get('/api/admin/reports')).data; const today = rep.days.find(d => d.d === rep.today);
   assert.ok(today && today.sales >= 1 && today.sales_value >= qd.pricing.total, 'sale on today\'s report: ' + JSON.stringify(today));
+  await setS({ tax_rate: 0, delivery_fee: 0, tax_delivery: false });
+});
+
+test('contracts: building price can be changed, with discounts and fees (taxable or not) as line items', async () => {
+  await setS({ tax_rate: 10, delivery_fee: 0, tax_delivery: false });
+  const { contractPrice } = await import('../public/js/shared/contract.js');
+  // the math: discounts come off before tax, a fee is taxed only when ticked
+  const c = contractPrice({ subtotal: 5000, delivery: 100, tax_rate: 10, tax: 500, total: 5600 }, { price: 4800, items: [{ kind: 'discount', label: 'Cash discount', amount: 300 }, { kind: 'fee', label: 'Long haul', amount: 200, taxable: false }, { kind: 'fee', label: 'Anchors', amount: 150, taxable: true }] });
+  assert.deepEqual([c.price, c.discounts, c.fees, c.tax, c.pre_tax, c.total], [4800, 300, 350, 465, 4950, 5415]);   // tax = 10% of (4800 - 300 + 150)
+  assert.equal(contractPrice({ subtotal: 5000, delivery: 100, tax_rate: 10, tax: 500, total: 5600 }, null).total, 5600, 'no changes: the design price as is');
+  // through the API: the contract's total, line items and history use it
+  const q = await admin.post('/api/v1/quotes', { config: { style_id: gable.id, size_id: gable.sizes[0].id }, customer: { first_name: 'Adj', email: 'adj@test.com', phone: '6155558911' } });
+  const meta = (await admin.get('/api/pos/meta')).data; const tpl = meta.templates.find(t => t.sale_type === 'cash' && t.roles.includes('customer'));
+  const fd = new FormData();
+  fd.append('payload', JSON.stringify({ quote_id: q.data.id, template_id: tpl.id, sale_type: 'cash', signers: { customer: { name: 'Adj Ust', email: 'adj@test.com' } },
+    adjust: { price: 4000, items: [{ kind: 'discount', label: 'Spring sale', amount: 250 }, { kind: 'fee', label: 'Permit run', amount: 75, taxable: false }, { kind: 'fee', label: 'Gravel pad', amount: 500, taxable: true }, { kind: 'fee', label: 'empty', amount: 0 }] } }));
+  const k = await admin.post('/api/pos/contracts', fd); assert.equal(k.status, 201, JSON.stringify(k.data));
+  const want = Math.round((4000 - 250 + 75 + 500 + (4000 - 250 + 500) * 0.1 + Number(q.data.pricing.delivery || 0)) * 100) / 100;
+  assert.equal(k.data.total, want, 'total with the changes and tax only on the taxable part');
+  const full = (await admin.get(`/api/pos/contracts/${k.data.id}`)).data;
+  assert.deepEqual(full.payload.adjust.items.map(i => [i.kind, i.label, i.amount, i.taxable]), [['discount', 'Spring sale', 250, true], ['fee', 'Permit run', 75, false], ['fee', 'Gravel pad', 500, true]], 'kept for revisions (zero lines dropped)');
+  // a deposit above the new total is refused
+  const fd2 = new FormData(); fd2.append('payload', JSON.stringify({ quote_id: q.data.id, template_id: tpl.id, sale_type: 'cash', signers: { customer: { name: 'Adj Ust', email: 'adj@test.com' } }, adjust: { price: 1000 }, cash: { deposit: 5000 } }));
+  assert.equal((await admin.post('/api/pos/contracts', fd2)).status, 400);
   await setS({ tax_rate: 0, delivery_fee: 0, tax_delivery: false });
 });
 

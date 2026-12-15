@@ -260,11 +260,12 @@ for (const sql of [
   'ALTER TABLE styles ADD COLUMN kennel_pens INTEGER',               // kennel: how many runs side by side; null = about one per 4 1/2 ft of width
   'ALTER TABLE styles ADD COLUMN kennel_fence TEXT',
   'ALTER TABLE styles ADD COLUMN porch_beam REAL',                   // porch: height of the beams (in), blank = 7 1/4"
-  'ALTER TABLE styles ADD COLUMN porch_post REAL',                   // porch: width of the posts (in), blank = 5 1/2"                 // kennel: 'wire' (black welded wire) | 'chain' (galvanized chain link)
+  'ALTER TABLE styles ADD COLUMN porch_post REAL',                   // porch: width of the posts (in), blank = 5 1/2"
   'ALTER TABLE options ADD COLUMN swing_default TEXT',               // hinged doors: 'in' | 'out' (null = in)
   'ALTER TABLE options ADD COLUMN hinge_default TEXT',               // single doors: 'left' | 'right' as seen from outside (null = the model's own side)
   'ALTER TABLE sizes ADD COLUMN porch_depth REAL',                   // per-size overrides of the two above
   'ALTER TABLE sizes ADD COLUMN kennel_pens INTEGER',
+  'ALTER TABLE opportunities ADD COLUMN value_manual INTEGER',       // 1 = value typed in by staff: a new design from the customer doesn't overwrite it
 ]) { try { db.exec(sql); } catch { /* column already exists */ } }
 
 // One-time data fixes for existing databases

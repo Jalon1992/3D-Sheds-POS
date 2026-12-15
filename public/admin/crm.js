@@ -232,7 +232,9 @@ async function contactRecord(id) {
     const pipeOf = o => pipes.find(p => p.id === o.pipeline_id);
     live('#rightCol').innerHTML = `
       <div class="card card-pad"><h3>Opportunities</h3><div class="mini-list">${opps.length ? opps.map(o => `<div class="mini-item">
-        <div class="row"><b>${esc(o.order_number ? o.order_number + ' · ' : '')}${esc(o.title || 'Opportunity')}</b>${o.value != null ? `<span>${fmt(o.value)}</span>` : ''}</div>
+        <div class="row"><b>${esc(o.order_number ? o.order_number + ' · ' : '')}${esc(o.title || 'Opportunity')}</b>${can('crm.edit')
+          ? `<label class="oval" title="${o.status === 'won' ? 'Sold amount' : 'Value'}: type a new amount and press Enter">$<input data-ovalue="${o.id}" type="number" min="0" step="0.01" inputmode="decimal" value="${o.value != null ? Number(o.value) : ''}" aria-label="${o.status === 'won' ? 'Sold amount' : 'Opportunity value'}"></label>`
+          : o.value != null ? `<span>${fmt(o.value)}</span>` : ''}</div>
         <div class="muted" style="font-size:12px">${esc(o.pipeline_name || '')}${o.delivery_date ? ' · delivery ' + esc(o.delivery_date) : ''}</div>
         <div class="row" style="flex-wrap:nowrap"><select data-ostage="${o.id}" ${can('crm.edit') ? '' : 'disabled'}>${(pipeOf(o)?.stages || []).map(s => `<option value="${esc(s.id)}" ${s.id === o.stage ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
           ${pipeOf(o)?.kind === 'sales' ? `<select data-ostatus="${o.id}" ${can('crm.edit') ? '' : 'disabled'}>${['open', 'won', 'lost'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>` : ''}</div></div>`).join('') : '<div class="muted" style="font-size:13px">None yet.</div>'}</div>
@@ -248,6 +250,7 @@ async function contactRecord(id) {
       const t = e.target;
       if (t.dataset.ostage) { await api('PATCH', `/api/crm/opportunities/${t.dataset.ostage}`, { stage: t.value }); toast('Stage updated'); reload(); }
       if (t.dataset.ostatus) { await api('PATCH', `/api/crm/opportunities/${t.dataset.ostatus}`, { status: t.value }); toast('Updated'); reload(); }
+      if (t.dataset.ovalue) { await api('PATCH', `/api/crm/opportunities/${t.dataset.ovalue}`, { value: t.value }); toast('Value updated'); reload(); }
       if (t.dataset.task) { await api('PATCH', `/api/crm/tasks/${t.dataset.task}`, { done: t.checked }); reload(); }
     });
     if ($('#tf')) $('#tf').onsubmit = guard(async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); if (!d.title.trim()) return; await api('POST', `/api/crm/contacts/${id}/tasks`, d); toast('Task added'); reload(); });

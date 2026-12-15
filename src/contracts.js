@@ -10,7 +10,7 @@ import { requireSession } from './auth.js';
 import { can, need, lotFilter, inLot } from './permissions.js';
 import { broadcast } from './realtime.js';
 import { formatQuote } from '../public/js/shared/quote-format.js';
-import { FIELD_TYPES, TAGS, DEFAULT_RTO, rtoCalc, usd, saleTypeLabel, DRAWING_INITIALS_BOX } from '../public/js/shared/contract.js';
+import { FIELD_TYPES, TAGS, DEFAULT_RTO, rtoCalc, usd, saleTypeLabel, DRAWING_INITIALS_BOX, contractPrice, cleanAdjust } from '../public/js/shared/contract.js';
 import { inspectPdf, preparePdf, finalizePdf, sha256, buildSampleTemplate } from './contract-pdf.js';
 import { PDFDocument } from 'pdf-lib';
 
@@ -206,7 +206,7 @@ export function posRouter({ baseUrl }) {
 
   r.get('/meta', need('pos.view'), (req, res) => {
     const s = getSettings();
-    res.json({ field_types: FIELD_TYPES, tags: TAGS, rto: s.rto || DEFAULT_RTO, cash_deposit_pct: s.cash_deposit_pct ?? 10, tax_rate: s.tax_rate || 0, messaging: messagingStatus(),
+    res.json({ field_types: FIELD_TYPES, tags: TAGS, rto: s.rto || DEFAULT_RTO, cash_deposit_pct: s.cash_deposit_pct ?? 10, tax_rate: s.tax_rate || 0, tax_delivery: !!s.tax_delivery, messaging: messagingStatus(),
       templates: all('SELECT id, name, sale_type, pages, fields, append_drawings, initial_drawings, active FROM contract_templates WHERE active = 1 ORDER BY sale_type, name').map(t => ({ ...t, custom: customTags(t.fields), roles: [...new Set(t.fields.filter(f => f.role).map(f => f.role))], fields: undefined })) });
   });
 
@@ -332,9 +332,11 @@ export function posRouter({ baseUrl }) {
     // money
     const fq = q ? formatQuote(q, baseUrl(req)) : null;
     const p = q?.pricing || {};
-    const total = Number(p.total ?? q?.total ?? b.total) || 0;
+    // the contract's own price: building price typed in, discounts and fees (taxable or not)
+    const adjust = cleanAdjust(b.adjust), cp = contractPrice({ ...p, tax_rate: p.tax_rate ?? s.tax_rate }, adjust, { tax_delivery: s.tax_delivery });
+    const total = cp.changed ? cp.total : Number(p.total ?? q?.total ?? b.total) || 0;
     const rtoCfg = s.rto || DEFAULT_RTO;
-    const rto = sale_type === 'rto' ? { ...rtoCalc((Number(p.subtotal) || 0) + (Number(p.delivery) || 0) || total, b.rto?.term_months, rtoCfg, s.tax_rate, Number(b.rto?.monthly_override) || null), first_payment_date: String(b.rto?.first_payment_date || '').slice(0, 40) } : null;
+    const rto = sale_type === 'rto' ? { ...rtoCalc((cp.changed ? cp.pre_tax : (Number(p.subtotal) || 0) + (Number(p.delivery) || 0)) || total, b.rto?.term_months, rtoCfg, s.tax_rate, Number(b.rto?.monthly_override) || null), first_payment_date: String(b.rto?.first_payment_date || '').slice(0, 40) } : null;
     const cash = { deposit: b.cash?.deposit != null && b.cash.deposit !== '' ? Number(b.cash.deposit) : Math.round(total * (Number(s.cash_deposit_pct) || 0)) / 100 };
     if (sale_type === 'cash' && (!Number.isFinite(cash.deposit) || cash.deposit < 0)) return bad(res, "The deposit can't be negative.");
     if (sale_type === 'cash' && total > 0 && cash.deposit > total + 0.005) return bad(res, `The deposit ($${cash.deposit.toFixed(2)}) is more than the contract total ($${total.toFixed(2)}).`);
@@ -342,7 +344,7 @@ export function posRouter({ baseUrl }) {
     // insert first to get the number
     const group = prev ? (prev.group_id || prev.id) : null;
     const revision = prev ? (get('SELECT MAX(COALESCE(revision, 1)) r FROM contracts WHERE id = ? OR group_id = ?', group, group).r || 1) + 1 : 1;
-    const saved = { quote_id: q?.id || null, contact_id: contact.id, template_id: t.id, sale_type, signers: { customer: cust, cobuyer: cob }, company_signer_id: b.company_signer_id || null, custom, rto: b.rto || null, cash: b.cash || null };
+    const saved = { quote_id: q?.id || null, contact_id: contact.id, template_id: t.id, sale_type, signers: { customer: cust, cobuyer: cob }, company_signer_id: b.company_signer_id || null, custom, rto: b.rto || null, cash: b.cash || null, adjust };
     const x = run('INSERT INTO contracts (quote_id, contact_id, template_id, template_name, sale_type, status, total, dealer_id, created_by, group_id, revision, payload, change_note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
       q?.id || null, contact.id, t.id, t.name, sale_type, 'draft', total, q?.dealer_id || contact.dealer_id || req.user.dealer_id || prev?.dealer_id || null, req.user.id,
       group, revision, JSON.stringify(saved), prev ? String(b.change_note || '').slice(0, 300) : null);
@@ -350,7 +352,7 @@ export function posRouter({ baseUrl }) {
     const number = prev ? `${get('SELECT number FROM contracts WHERE id = ?', group).number}-R${revision}` : 'C-' + (10000 + id);
     try {
       const signers = { customer: cust, cobuyer: cob };
-      const data = buildData({ q, fq, contact, sale_type, signers, rto, cash, custom, user: req.user, number, s });
+      const data = buildData({ q, fq, contact, sale_type, signers, rto, cash, custom, user: req.user, number, s, price: cp });
       const drawings = req.files?.drawings?.[0]?.buffer || null;
       const rendering = req.files?.rendering?.[0]?.buffer || null, floorplan = req.files?.floorplan?.[0]?.buffer || null;
       if (drawings && drawings.subarray(0, 5).toString() !== '%PDF-') throw new Error('Drawings file is not a PDF');

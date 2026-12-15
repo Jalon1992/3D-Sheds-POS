@@ -24,6 +24,7 @@ export const TAGS = [
   ['Building', [['shed.style', 'Style'], ['shed.size', 'Size'], ['shed.description', 'Style + size + roofing'], ['shed.roofing', 'Roofing'], ['shed.siding_color', 'Siding color'], ['shed.trim_color', 'Trim color'],
     ['shed.roof_color', 'Roof color'], ['shed.door_color', 'Door color'], ['shed.options', 'Options (list)'], ['shed.colors', 'Colors (one line)'], ['shed.serial', 'Serial number']]],
   ['Price', [['pricing.base', 'Base building price'], ['pricing.options_total', 'Options total'], ['pricing.subtotal', 'Subtotal'], ['pricing.delivery', 'Delivery'], ['pricing.tax', 'Sales tax'], ['pricing.tax_rate', 'Tax rate %'],
+    ['pricing.discounts', 'Discounts total'], ['pricing.fees', 'Fees total'],
     ['pricing.total', 'Total (cash price incl. tax)'], ['pricing.deposit', 'Deposit / down payment'], ['pricing.balance_due', 'Balance due'], ['pricing.line_items', 'Itemized price list']]],
   ['Rent to own', [['rto.term_months', 'Term (months)'], ['rto.cash_price', 'Cash price (before tax)'], ['rto.monthly_payment', 'Monthly rental (before tax)'], ['rto.monthly_tax', 'Monthly tax'],
     ['rto.ldw', 'Monthly damage waiver (LDW)'], ['rto.monthly_total', 'Total monthly payment'], ['rto.deposit', 'Due at signing (security deposit / first payment)'], ['rto.total_of_payments', 'Total of all payments'], ['rto.first_payment_date', 'First payment due'], ['rto.company', 'RTO company name']]],
@@ -59,6 +60,33 @@ export function rtoCalc(cashPrice, months, rto = DEFAULT_RTO, fallbackTax = 0, o
   const monthly_total = r2(monthly + monthly_tax + ldw);
   const depN = Number(rto?.deposit_payments ?? 1);
   return { term_months: m, factor: Number(term.factor), cash_price: r2(cashPrice), monthly_payment: monthly, tax_rate: taxRate, monthly_tax, ldw, monthly_total, deposit: r2(monthly_total * depN), total_of_payments: r2(monthly_total * m) };
+}
+/** A contract's own price changes: { price: building price typed in (null = the design's), items: [{ kind: 'discount' | 'fee', label, amount, taxable }] }.
+ *  Checked and tidied (used by the server and the POS form). */
+export function cleanAdjust(a) {
+  const price = a && a.price !== '' && a.price != null && Number.isFinite(Number(a.price)) && Number(a.price) >= 0 ? r2(Math.min(1e8, Number(a.price))) : null;
+  const items = (Array.isArray(a?.items) ? a.items : []).slice(0, 30).map(i => ({
+    kind: i?.kind === 'discount' ? 'discount' : 'fee',
+    label: String(i?.label || '').trim().slice(0, 80) || (i?.kind === 'discount' ? 'Discount' : 'Fee'),
+    amount: r2(Math.max(0, Math.min(1e7, Math.abs(Number(i?.amount) || 0)))),
+    taxable: i?.kind === 'discount' ? true : !!i?.taxable,
+  })).filter(i => i.amount > 0);
+  return price == null && !items.length ? null : { price, items };
+}
+/** The contract's money from the design's pricing (p) and the contract's own changes (cleanAdjust). Discounts come
+ *  off before tax; a fee is taxed only when marked taxable; delivery is taxed when the shop taxes delivery.
+ *  With no changes it is exactly the design's pricing. */
+export function contractPrice(p = {}, adjust = null, { tax_delivery = false } = {}) {
+  const sub = Number(p.subtotal) || 0, delivery = Number(p.delivery) || 0, rate = Number(p.tax_rate) || 0;
+  const a = cleanAdjust(adjust);
+  if (!a) return { price: sub, items: [], discounts: 0, fees: 0, delivery, tax_rate: rate, tax: Number(p.tax) || 0, pre_tax: r2(sub + delivery), total: Number(p.total) || r2(sub + delivery + (Number(p.tax) || 0)), changed: false };
+  const price = a.price ?? sub;
+  const discounts = r2(a.items.filter(i => i.kind === 'discount').reduce((t, i) => t + i.amount, 0));
+  const fees = r2(a.items.filter(i => i.kind === 'fee').reduce((t, i) => t + i.amount, 0));
+  const taxedFees = r2(a.items.filter(i => i.kind === 'fee' && i.taxable).reduce((t, i) => t + i.amount, 0));
+  const taxable = Math.max(0, price - discounts + taxedFees + (tax_delivery && tax_delivery !== '0' ? delivery : 0));
+  const tax = r2(taxable * rate / 100), pre_tax = r2(Math.max(0, price - discounts + fees + delivery));
+  return { price, items: a.items, discounts, fees, delivery, tax_rate: rate, tax, pre_tax, total: r2(pre_tax + tax), changed: true };
 }
 export const usd = n => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
