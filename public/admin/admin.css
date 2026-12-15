@@ -486,3 +486,8 @@ svg.viz-svg { width: 100%; height: auto; stroke: none; fill: none; stroke-width:
 .switch input:checked + span::after { transform: translateX(18px); }
 .switch input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
 .switch b { min-width: 26px; font-size: 13px; }
+/* editable opportunity value on the contact card */
+.mini-item .oval { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; color: var(--ink); }
+.mini-item .oval input { width: 88px; padding: 3px 4px; border: 1px solid transparent; border-radius: 6px; background: transparent; font: inherit; text-align: left; }
+.mini-item .oval input:hover { border-color: var(--line); }
+.mini-item .oval input:focus { border-color: var(--brand); background: #fff; outline: none; }

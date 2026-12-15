@@ -7,7 +7,7 @@ export function signerFirst(name) { return String(name || '').trim().split(/\s+/
 function tzDate(tz, d = new Date()) { try { return d.toLocaleDateString('en-US', { timeZone: tz || 'America/Chicago' }); } catch { return d.toLocaleDateString('en-US'); } }
 
 /** Everything a template can show, as display strings (raw numbers are kept under .raw). */
-export function buildData({ q, fq, contact, sale_type, signers, rto, cash, custom, user, number, s }) {
+export function buildData({ q, fq, contact, sale_type, signers, rto, cash, custom, user, number, s, price = null }) {
   const p = q?.pricing || {}, lines = p.lines || [];
   const cust = signers.customer || {};
   const [cf, ...cl] = String(cust.name || '').trim().split(/\s+/);
@@ -17,7 +17,13 @@ export function buildData({ q, fq, contact, sale_type, signers, rto, cash, custo
   const colors = fq?.shed?.colors || {};
   const options = (fq?.options || []).filter(o => !String(o.name).startsWith('Removed:'));
   const base = lines.find(l => l.type === 'base')?.amount || 0;
-  const subtotal = Number(p.subtotal) || 0, delivery = Number(p.delivery) || 0, tax = Number(p.tax) || 0, total = Number(p.total ?? q?.total) || 0;
+  // price = the contract's own price (building price typed in, discounts and fees): contractPrice(); else the design's
+  const cp = price?.changed ? price : null;
+  const subtotal = cp ? cp.price : Number(p.subtotal) || 0, delivery = cp ? cp.delivery : Number(p.delivery) || 0, tax = cp ? cp.tax : Number(p.tax) || 0, total = cp ? cp.total : Number(p.total ?? q?.total) || 0;
+  const adjLines = (cp?.items || []).map(i => `${i.label}: ${i.kind === 'discount' ? '-' : ''}${usd(i.amount)}${i.kind === 'fee' && !i.taxable && tax ? ' (not taxed)' : ''}`);
+  // a typed-in building price replaces the design's itemized prices with one line
+  const designLines = cp && cp.price !== (Number(p.subtotal) || 0) ? [`${[q?.style_name, q?.size_label].filter(Boolean).join(' ') || 'Building'}: ${usd(cp.price)}`]
+    : lines.filter(l => !(l.type === 'color' && !l.amount)).map(l => `${l.label}: ${l.note === 'Standard' ? 'Included' : usd(l.amount)}`);
   const deposit = sale_type === 'cash' ? Math.max(0, Number(cash?.deposit) || 0) : 0;
   const R = sale_type === 'rto' ? rto : null;
   const data = {
@@ -38,9 +44,10 @@ export function buildData({ q, fq, contact, sale_type, signers, rto, cash, custo
       serial: custom?.serial_number || '',
     },
     pricing: {
-      base: usd(base), options_total: usd(subtotal - base), subtotal: usd(subtotal), delivery: usd(delivery), tax: usd(tax), tax_rate: p.tax_rate != null ? `${p.tax_rate}%` : '',
+      base: usd(cp && cp.price !== (Number(p.subtotal) || 0) ? cp.price : base), options_total: usd(cp && cp.price !== (Number(p.subtotal) || 0) ? 0 : subtotal - base), subtotal: usd(subtotal), delivery: usd(delivery), tax: usd(tax), tax_rate: p.tax_rate != null ? `${p.tax_rate}%` : '',
+      discounts: usd(cp?.discounts || 0), fees: usd(cp?.fees || 0),
       total: usd(total), deposit: usd(deposit), balance_due: usd(Math.max(0, total - deposit)),
-      line_items: lines.filter(l => !(l.type === 'color' && !l.amount)).map(l => `${l.label}: ${l.note === 'Standard' ? 'Included' : usd(l.amount)}`).concat(delivery ? [`Delivery: ${usd(delivery)}`] : [], tax ? [`Sales tax: ${usd(tax)}`] : [], [`Total: ${usd(total)}`]).join('\n'),
+      line_items: designLines.concat(adjLines, delivery ? [`Delivery: ${usd(delivery)}`] : [], tax ? [`Sales tax: ${usd(tax)}`] : [], [`Total: ${usd(total)}`]).join('\n'),
     },
     rto: R ? {
       term_months: String(R.term_months), cash_price: usd(R.cash_price), monthly_payment: usd(R.monthly_payment), monthly_tax: usd(R.monthly_tax), ldw: usd(R.ldw),
@@ -50,7 +57,7 @@ export function buildData({ q, fq, contact, sale_type, signers, rto, cash, custo
     dealer: dealer ? { name: dealer.name || '', address: dealer.address || '', phone: dealer.phone || '' } : { name: '', address: '', phone: '' },
     sales_rep: { name: user?.name || user?.email || '', email: user?.email || '' },
     custom: custom || {},
-    raw: { subtotal, delivery, tax, total, deposit, rto: R },
+    raw: { subtotal, delivery, tax, total, deposit, rto: R, adjust: cp ? { price: cp.price, items: cp.items } : null },
   };
   return data;
 }

@@ -2,7 +2,7 @@
 // sign in person, download), contract templates + the drag-and-drop field designer, and POS settings.
 import { $, $$, esc, api, toast, guard, openModal, closeModal, confirmBox, fmt, fmtDate, saveFile, head, me, settings, can, isAdmin, onLive, hashQuery, loadCatalog, catalog, COPY, TRASH , planUrl , live, CONFIG_URL } from './admin.js';
 import { buildDrawingPackage, render3D, floorPlanPNG } from '../js/drawings.js';
-import { FIELD_TYPES, SIGNER_ROLES, TAGS, tagLabel, rtoCalc, usd, saleTypeLabel, DEFAULT_RTO } from '../js/shared/contract.js';
+import { FIELD_TYPES, SIGNER_ROLES, TAGS, tagLabel, rtoCalc, usd, saleTypeLabel, DEFAULT_RTO, contractPrice, cleanAdjust } from '../js/shared/contract.js';
 
 const STATUS = { draft: 'Draft', sent: 'Sent', viewed: 'Opened', partial: 'Partly signed', completed: 'Signed', void: 'Void', superseded: 'Replaced' };
 const verLabel = v => (v.revision || 1) > 1 ? `Revision ${v.revision}` : 'Original';
@@ -73,6 +73,7 @@ async function wizard(reviseId = null) {
     Object.assign(S, { sale_type: old.sale_type, template_id: old.template_id, custom: { ...(P.custom || old.custom || {}) }, cob: !!P.signers?.cobuyer });
     if (P.rto?.term_months) S.term = Number(P.rto.term_months);
     if (P.cash?.deposit != null) S.deposit = Number(P.cash.deposit);
+    if (P.adjust) S.adjust = structuredClone(P.adjust);
   }
   // Coming back from the 3D configurator: put back everything the rep had typed
   const DRAFT_KEY = 'pos-draft:' + (reviseId || 'new');
@@ -82,21 +83,25 @@ async function wizard(reviseId = null) {
     Object.assign(S, { sale_type: draft.sale_type || S.sale_type, template_id: draft.template_id ?? S.template_id, custom: { ...(draft.custom || S.custom) }, cob: !!draft.cob });
     if (draft.term) S.term = draft.term;
     if (draft.deposit != null) S.deposit = draft.deposit;
+    if (draft.adjust) S.adjust = draft.adjust;
   }
   const prevQuoteId = draft ? draft.quote_id : (P.quote_id || old?.quote_id || null);
   const quoteId = qp.get('quote') || draft?.quote_id || P.quote_id || old?.quote_id;
   if (quoteId) S.quote = await api('GET', `/api/v1/quotes/${Number(quoteId)}`).catch(() => null);
   // a new design means a new price: work the deposit out again from the default %
   const newDesign = !!(S.quote && qp.get('quote') && Number(qp.get('quote')) !== Number(prevQuoteId));
-  if (newDesign && (draft || old)) delete S.deposit;
+  if (newDesign && (draft || old)) { delete S.deposit; if (S.adjust) S.adjust.price = null; }   // the new design's price; discounts and fees stay
+  S.adjust = { price: S.adjust?.price ?? null, items: (S.adjust?.items || []).map(i => ({ ...i })) };
   const cid = qp.get('contact') || draft?.contact_id || P.contact_id || old?.contact_id || S.quote?.contact_id;
   if (cid && can('crm.view')) S.contact = await api('GET', `/api/crm/contacts/${Number(cid)}`).catch(() => null);
   if (!S.quote && S.contact?.quotes?.length) S.quote = await api('GET', `/api/v1/quotes/${S.contact.quotes[0].id}`);
   if (!meta.templates.some(t => t.sale_type === 'cash' || t.sale_type === 'any') && meta.templates.some(t => t.sale_type === 'rto')) S.sale_type = 'rto';
 
   const cust = P.signers?.customer ? { full_name: P.signers.customer.name, phone: P.signers.customer.phone, email: P.signers.customer.email } : (S.quote?.customer || S.contact || {});
-  const total = () => Number(S.quote?.pricing?.total) || 0;
-  const cashPrice = () => (Number(S.quote?.pricing?.subtotal) || 0) + (Number(S.quote?.pricing?.delivery) || 0) || total();
+  // the contract's price: the design's, or the building price typed in, plus discounts and fees (same math as the server)
+  const price = () => contractPrice({ ...(S.quote?.pricing || {}), tax_rate: S.quote?.pricing?.tax_rate ?? meta.tax_rate }, S.adjust, { tax_delivery: meta.tax_delivery });
+  const total = () => price().total;
+  const cashPrice = () => { const c = price(); return c.changed ? c.pre_tax : (Number(S.quote?.pricing?.subtotal) || 0) + (Number(S.quote?.pricing?.delivery) || 0) || total(); };
   $('#main').innerHTML = (old
     ? head(`Edit contract ${old.number}`, `Change the design, sale type, template, signers or payment terms. This makes revision ${(old.versions[0]?.revision || old.revision || 1) + 1}: ${esc(old.number)} is kept as a record and its signing links stop working once you prepare the new version.`, `<a class="btn ghost" href="#/pos/contracts/${old.id}">Cancel</a>`)
       + (old.status === 'completed' ? '<div class="callout warn" style="margin-bottom:16px">This contract is already signed. Everyone will need to sign the revised version; the signed original stays on file. The order on the production board is updated when the new version is signed.</div>' : '')
@@ -115,6 +120,7 @@ async function wizard(reviseId = null) {
         <label class="fld"><span>Email (gets the link by email)</span><input id="sEmail" type="email" value="${esc(cust.email || '')}"></label>
         <div class="full" id="wCob"></div>
         <div class="full" id="wCompany"></div></div></div>
+      <div class="card card-pad" id="wPrice"></div>
       <div class="card card-pad" id="wMoney"></div>
       <div class="card card-pad" id="wCustom" hidden></div>
     </div>
@@ -130,7 +136,7 @@ async function wizard(reviseId = null) {
   const saveDraft = () => {
     const inputs = {}; for (const id of INPUTS) { const el = $('#' + id); if (el) inputs[id] = el.value; }
     $$('[data-custom]').forEach(i => { S.custom[i.dataset.custom] = i.value; });
-    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ sale_type: S.sale_type, template_id: S.template_id, cob: S.cob, custom: S.custom, term: S.term, deposit: S.deposit ?? null, quote_id: S.quote?.id || null, contact_id: S.contact?.id || S.quote?.contact_id || null, inputs })); } catch { /* private mode: we still come back with the design and customer */ }
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ sale_type: S.sale_type, template_id: S.template_id, cob: S.cob, custom: S.custom, term: S.term, deposit: S.deposit ?? null, adjust: S.adjust, quote_id: S.quote?.id || null, contact_id: S.contact?.id || S.quote?.contact_id || null, inputs })); } catch { /* private mode: we still come back with the design and customer */ }
   };
   // Open the 3D configurator for this customer; saving there brings the new design straight back to this contract
   const open3D = () => {
@@ -158,7 +164,7 @@ async function wizard(reviseId = null) {
       live('#wQuote').innerHTML = `<p class="muted" style="margin:0 0 10px">Design the building in the 3D configurator for this customer, or pick one of their saved designs. When you save in the configurator you come straight back here.</p><div class="row"><button class="btn primary sm" id="w3d">Design in 3D configurator</button><button class="btn ghost sm" id="wPick">Choose a saved design</button></div>`;
     }
     $('#w3d').onclick = open3D;
-    $('#wPick').onclick = () => pickQuote(async q => { S.quote = await api('GET', `/api/v1/quotes/${q.id}`); if (!$('#sName').value) { $('#sName').value = S.quote.customer.full_name; $('#sEmail').value = S.quote.customer.email || ''; $('#sPhone').value = S.quote.customer.phone || ''; } renderQuote(); renderMoney(); renderSum(); });
+    $('#wPick').onclick = () => pickQuote(async q => { S.quote = await api('GET', `/api/v1/quotes/${q.id}`); if (!$('#sName').value) { $('#sName').value = S.quote.customer.full_name; $('#sEmail').value = S.quote.customer.email || ''; $('#sPhone').value = S.quote.customer.phone || ''; } S.adjust.price = null; delete S.deposit; renderQuote(); renderPrice(); renderMoney(); renderSum(); });
   };
   const tplList = () => meta.templates.filter(t => t.sale_type === S.sale_type || t.sale_type === 'any');
   const tpl = () => meta.templates.find(t => t.id === S.template_id);
@@ -178,7 +184,7 @@ async function wizard(reviseId = null) {
     $('#wCompany').innerHTML = roles.includes('company') ? `<label class="fld"><span>Signs for the company</span><select id="coSigner">${staff.map(u => `<option value="${u.id}" ${u.id === me.id ? 'selected' : ''}>${esc(u.name || u.email)}</option>`).join('')}</select><small>They'll get a "Sign as company" button on the contract page.</small></label>` : '';
     const custom = t?.custom || [];
     $('#wCustom').hidden = !custom.length && false;
-    $('#wCustom').innerHTML = `<h2>5 · Extra details</h2><div class="form" style="margin-top:10px">${custom.map(k => `<label class="fld"><span>${esc(k)}</span><input data-custom="${esc(k)}" value="${esc(S.custom[k] || '')}"></label>`).join('')}
+    $('#wCustom').innerHTML = `<h2>6 · Extra details</h2><div class="form" style="margin-top:10px">${custom.map(k => `<label class="fld"><span>${esc(k)}</span><input data-custom="${esc(k)}" value="${esc(S.custom[k] || '')}"></label>`).join('')}
       <label class="fld"><span>Serial number (optional)</span><input data-custom="serial_number" value="${esc(S.custom.serial_number || '')}"></label></div>`;
     $('#wCustom').hidden = false;
     renderSum();
@@ -189,11 +195,11 @@ async function wizard(reviseId = null) {
   const renderMoney = () => {
     if (S.sale_type === 'cash') {
       const dep = S.deposit ?? Math.round(total() * (Number(meta.cash_deposit_pct) || 0)) / 100;
-      $('#wMoney').innerHTML = `<h2>4 · Payment</h2><div class="form" style="margin-top:10px"><label class="fld"><span>Deposit collected today ($)</span><input id="cDep" type="number" step="0.01" min="0" value="${dep.toFixed(2)}"><small>Default ${meta.cash_deposit_pct || 0}% of the total — change it in Settings.</small></label>
+      $('#wMoney').innerHTML = `<h2>5 · Payment</h2><div class="form" style="margin-top:10px"><label class="fld"><span>Deposit collected today ($)</span><input id="cDep" type="number" step="0.01" min="0" value="${dep.toFixed(2)}"><small>Default ${meta.cash_deposit_pct || 0}% of the total — change it in Settings.</small></label>
         <div class="fld"><span>Balance due at delivery</span><div style="font-size:20px;font-weight:800;padding-top:6px" id="cBal">${fmt(Math.max(0, total() - dep))}</div></div></div>`;
       $('#cDep').oninput = () => { S.deposit = Number($('#cDep').value) || 0; $('#cBal').textContent = fmt(Math.max(0, total() - S.deposit)); renderSum(); };
     } else {
-      $('#wMoney').innerHTML = `<h2>4 · Rent-to-own terms</h2><div class="form" style="margin-top:10px">
+      $('#wMoney').innerHTML = `<h2>5 · Rent-to-own terms</h2><div class="form" style="margin-top:10px">
         <label class="fld"><span>Term</span><select id="rTerm">${terms.map(t => `<option value="${t.months}" ${Number(t.months) === Number(S.term) ? 'selected' : ''}>${t.months} months</option>`).join('')}</select></label>
         <label class="fld"><span>Override monthly rental ($, optional)</span><input id="rOver" type="number" step="0.01" min="0" placeholder="Use the rate sheet"></label>
         <label class="fld"><span>First payment due</span><input id="rFirst" type="date"></label><div></div>
@@ -202,6 +208,47 @@ async function wizard(reviseId = null) {
       $('#rTerm').onchange = () => { S.term = Number($('#rTerm').value); upd(); };
       $('#rOver').oninput = upd; upd();
     }
+  };
+  // ---- 4 · Price: building price and line items (discounts, fees taxed or not)
+  const renderPrice = () => {
+    const design = Number(S.quote?.pricing?.subtotal) || 0, A = S.adjust;
+    live('#wPrice').innerHTML = `<h2>4 · Price</h2><div class="form" style="margin-top:10px">
+      <label class="fld"><span>Building price ($)</span><input id="pPrice" type="number" step="0.01" min="0" value="${A.price ?? ''}" placeholder="${design.toFixed(2)}">
+        <small>${S.quote ? `From the design: ${fmt(design)} (building and options, before delivery and tax). Leave blank to use it.` : 'No design picked: type the price.'}</small></label><div></div>
+      <div class="full"><div class="section-t" style="margin:4px 0 8px">Discounts and fees</div>
+        <div id="pItems">${A.items.map((it, i) => `<div class="row adj-row" data-i="${i}" style="flex-wrap:nowrap;gap:8px;margin-bottom:8px">
+          <select class="in" data-k="kind" style="width:auto;flex:0 0 auto"><option value="discount" ${it.kind === 'discount' ? 'selected' : ''}>Discount</option><option value="fee" ${it.kind === 'fee' ? 'selected' : ''}>Fee</option></select>
+          <input class="in" data-k="label" value="${esc(it.label || '')}" placeholder="${it.kind === 'discount' ? 'e.g. Cash discount' : 'e.g. Delivery over 50 miles'}" style="flex:2;min-width:0">
+          <input class="in" data-k="amount" type="number" step="0.01" min="0" value="${it.amount || ''}" placeholder="$" style="flex:0 0 110px">
+          ${it.kind === 'fee' ? `<label class="chk" style="white-space:nowrap"><input type="checkbox" data-k="taxable" ${it.taxable ? 'checked' : ''}> Taxable</label>` : '<span class="muted" style="font-size:12px;white-space:nowrap;flex:0 0 76px">before tax</span>'}
+          <button class="btn ghost sm" data-del="${i}" title="Remove" aria-label="Remove">✕</button></div>`).join('') || '<div class="muted" style="font-size:13px;margin-bottom:8px">None.</div>'}</div>
+        <div class="row" style="gap:8px"><button class="btn ghost sm" data-add="discount">+ Discount</button><button class="btn ghost sm" data-add="fee">+ Fee</button></div></div>
+      <div class="full"><table class="rto-table" id="pTot"></table></div></div>`;
+    const P2 = $('#wPrice');
+    $('#pPrice').oninput = () => { A.price = $('#pPrice').value === '' ? null : Number($('#pPrice').value); priceChanged(); };
+    P2.oninput = e => { const r = e.target.closest('.adj-row'); if (!r || e.target.dataset.k === 'kind') return; const it = A.items[Number(r.dataset.i)], k = e.target.dataset.k;
+      it[k] = k === 'taxable' ? e.target.checked : k === 'amount' ? Number(e.target.value) || 0 : e.target.value; priceChanged(); };
+    P2.onchange = e => { if (e.target.dataset.k === 'kind') { const it = A.items[Number(e.target.closest('.adj-row').dataset.i)]; it.kind = e.target.value; if (it.kind === 'discount') it.taxable = true; renderPrice(); priceChanged(); } if (e.target.dataset.k === 'taxable') priceChanged(); };
+    P2.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault();
+      if (b.dataset.add) { A.items.push({ kind: b.dataset.add, label: '', amount: 0, taxable: false }); renderPrice(); P2.querySelector('.adj-row:last-child [data-k=label]')?.focus(); priceChanged(); }
+      if (b.dataset.del != null) { A.items.splice(Number(b.dataset.del), 1); renderPrice(); priceChanged(); } };
+    showTotals();
+  };
+  const showTotals = () => {
+    const c = price(), T = $('#pTot'); if (!T) return;
+    T.innerHTML = `<tr><td>Building${S.adjust.price != null ? ' (price entered)' : ''}</td><td>${usd(c.price)}</td></tr>`
+      + c.items.map(i => `<tr><td>${esc(i.label)}${i.kind === 'fee' && !i.taxable && c.tax_rate ? ' <span class="muted">(not taxed)</span>' : ''}</td><td>${i.kind === 'discount' ? '−' : ''}${usd(i.amount)}</td></tr>`).join('')
+      + (c.delivery ? `<tr><td>Delivery (from the design)</td><td>${usd(c.delivery)}</td></tr>` : '')
+      + `<tr><td>Sales tax${c.tax_rate ? ` (${c.tax_rate}%)` : ''}</td><td>${c.tax_rate ? usd(c.tax) : 'Not included'}</td></tr><tr class="big"><td>Total</td><td>${usd(c.total)}</td></tr>`;
+  };
+  const priceChanged = () => {
+    showTotals();
+    if (S.sale_type === 'cash' && $('#cDep')) {
+      if (S.deposit == null) $('#cDep').value = (Math.round(total() * (Number(meta.cash_deposit_pct) || 0)) / 100).toFixed(2);
+      $('#cBal').textContent = fmt(Math.max(0, total() - (Number($('#cDep').value) || 0)));
+    }
+    if ($('#rOver')) $('#rOver').dispatchEvent(new Event('input'));
+    renderSum();
   };
   const renderSum = () => {
     const t = tpl(); const q = S.quote;
@@ -213,7 +260,7 @@ async function wizard(reviseId = null) {
   $$('[name=sale]').forEach(r => (r.onchange = () => { S.sale_type = r.value; renderTpl(); renderMoney(); renderSum(); }));
   $('#wTpl').onchange = e => { if (e.target.name === 'tpl') { S.template_id = Number(e.target.value); renderTpl(); } };
   $('#wz').addEventListener('input', e => { if (e.target.dataset.custom) S.custom[e.target.dataset.custom] = e.target.value; if (e.target.id === 'sName') renderSum(); });
-  await renderQuote(); renderTpl(); renderMoney(); renderSum();
+  await renderQuote(); renderTpl(); renderPrice(); renderMoney(); renderSum();
   if (old) { // fill in what was used on the previous version
     const cb = P.signers?.cobuyer;
     if (cb && $('#cName')) { $('#cName').value = cb.name || ''; $('#cPhone').value = cb.phone || ''; $('#cEmail').value = cb.email || ''; }
@@ -255,6 +302,7 @@ async function wizard(reviseId = null) {
         company_signer_id: $('#coSigner') ? Number($('#coSigner').value) : null, custom: S.custom,
         rto: S.sale_type === 'rto' ? { term_months: S.term, monthly_override: Number($('#rOver').value) || null, first_payment_date: $('#rFirst').value ? new Date($('#rFirst').value + 'T12:00:00').toLocaleDateString('en-US') : '' } : null,
         cash: S.sale_type === 'cash' ? { deposit: Number($('#cDep').value) || 0 } : null,
+        adjust: cleanAdjust(S.adjust),
         ...(old ? { revise_of: old.id, change_note: $('#wNote')?.value.trim() || '' } : {}),
       };
       fd.append('payload', JSON.stringify(payload));

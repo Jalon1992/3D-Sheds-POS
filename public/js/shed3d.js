@@ -924,7 +924,7 @@ export class ShedScene {
     this.controls.maxPolarAngle = Math.PI / 2 - 0.04; this.controls.minDistance = 6; this.controls.maxDistance = 90;
     this.controls.enablePan = false;
 
-    this.scene.add(new THREE.HemisphereLight(0xe8f1fb, 0x6f7d5c, 1.25));
+    this.scene.add(new THREE.HemisphereLight(0xe8f1fb, 0x7c7a70, 1.25));
     const sun = new THREE.DirectionalLight(0xfff4e2, 2.4);
     sun.position.set(18, 30, 22); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
@@ -1391,7 +1391,14 @@ export class ShedScene {
       const shape = new THREE.Shape([V2(B0), V2(B1), V2([T1[0] - n[0] * e, T1[1] - n[1] * e]), V2([T0[0] - n[0] * e, T0[1] - n[1] * e])]);
       // the deck is drawn pushed back in depth (polygon offset) so the roofing laid on it never fights it for pixels
       if (!M.roofDeck) { M.roofDeck = M.trim.clone(); M.roofDeck.polygonOffset = true; M.roofDeck.polygonOffsetFactor = 2; M.roofDeck.polygonOffsetUnits = 4; }
-      const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: ridgeLen, bevelEnabled: false }), M.roofDeck);
+      // soffit (the underside of the overhangs, and the deck's long faces): siding colour. Facing down it only gets
+      // the grass-green bounce light, so it carries a little of its own colour to read as the siding in shade.
+      if (!M.soffit) {
+        M.soffit = new THREE.MeshStandardMaterial({ color: M.siding.color.clone().multiplyScalar(0.55), emissive: M.siding.color.clone(), emissiveIntensity: 0.38, roughness: 0.85 });
+        M.soffit.polygonOffset = true; M.soffit.polygonOffsetFactor = 2; M.soffit.polygonOffsetUnits = 4;
+      }
+      // ExtrudeGeometry groups: 0 = the two end faces (trim colour, behind the rake trim), 1 = the long faces (soffit)
+      const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: ridgeLen, bevelEnabled: false }), [M.roofDeck, M.soffit]);
       slab.position.z = -RL; slab.castShadow = slab.receiveShadow = true; slab.userData.solid = true; roofG.add(slab);
       if (lapAt[i] !== undefined) {
         // metal: the upper panels lift over the transition trim and run a couple of inches past the bend.
