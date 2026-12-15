@@ -872,6 +872,30 @@ test('workflow: a sale end to end with tax + delivery; contract totals match the
   await setS({ tax_rate: 0, delivery_fee: 0, tax_delivery: false });
 });
 
+test('contracts: building price can be changed, with discounts and fees (taxable or not) as line items', async () => {
+  await setS({ tax_rate: 10, delivery_fee: 0, tax_delivery: false });
+  const { contractPrice } = await import('../public/js/shared/contract.js');
+  // the math: discounts come off before tax, a fee is taxed only when ticked
+  const c = contractPrice({ subtotal: 5000, delivery: 100, tax_rate: 10, tax: 500, total: 5600 }, { price: 4800, items: [{ kind: 'discount', label: 'Cash discount', amount: 300 }, { kind: 'fee', label: 'Long haul', amount: 200, taxable: false }, { kind: 'fee', label: 'Anchors', amount: 150, taxable: true }] });
+  assert.deepEqual([c.price, c.discounts, c.fees, c.tax, c.pre_tax, c.total], [4800, 300, 350, 465, 4950, 5415]);   // tax = 10% of (4800 - 300 + 150)
+  assert.equal(contractPrice({ subtotal: 5000, delivery: 100, tax_rate: 10, tax: 500, total: 5600 }, null).total, 5600, 'no changes: the design price as is');
+  // through the API: the contract's total, line items and history use it
+  const q = await admin.post('/api/v1/quotes', { config: { style_id: gable.id, size_id: gable.sizes[0].id }, customer: { first_name: 'Adj', email: 'adj@test.com', phone: '6155558911' } });
+  const meta = (await admin.get('/api/pos/meta')).data; const tpl = meta.templates.find(t => t.sale_type === 'cash' && t.roles.includes('customer'));
+  const fd = new FormData();
+  fd.append('payload', JSON.stringify({ quote_id: q.data.id, template_id: tpl.id, sale_type: 'cash', signers: { customer: { name: 'Adj Ust', email: 'adj@test.com' } },
+    adjust: { price: 4000, items: [{ kind: 'discount', label: 'Spring sale', amount: 250 }, { kind: 'fee', label: 'Permit run', amount: 75, taxable: false }, { kind: 'fee', label: 'Gravel pad', amount: 500, taxable: true }, { kind: 'fee', label: 'empty', amount: 0 }] } }));
+  const k = await admin.post('/api/pos/contracts', fd); assert.equal(k.status, 201, JSON.stringify(k.data));
+  const want = Math.round((4000 - 250 + 75 + 500 + (4000 - 250 + 500) * 0.1 + Number(q.data.pricing.delivery || 0)) * 100) / 100;
+  assert.equal(k.data.total, want, 'total with the changes and tax only on the taxable part');
+  const full = (await admin.get(`/api/pos/contracts/${k.data.id}`)).data;
+  assert.deepEqual(full.payload.adjust.items.map(i => [i.kind, i.label, i.amount, i.taxable]), [['discount', 'Spring sale', 250, true], ['fee', 'Permit run', 75, false], ['fee', 'Gravel pad', 500, true]], 'kept for revisions (zero lines dropped)');
+  // a deposit above the new total is refused
+  const fd2 = new FormData(); fd2.append('payload', JSON.stringify({ quote_id: q.data.id, template_id: tpl.id, sale_type: 'cash', signers: { customer: { name: 'Adj Ust', email: 'adj@test.com' } }, adjust: { price: 1000 }, cash: { deposit: 5000 } }));
+  assert.equal((await admin.post('/api/pos/contracts', fd2)).status, 400);
+  await setS({ tax_rate: 0, delivery_fee: 0, tax_delivery: false });
+});
+
 test('contracts: edge cases — bad tokens, voided/superseded links, deposit sanity, PDF downloads need a login', async () => {
   const q = await admin.post('/api/v1/quotes', { config: { style_id: gable.id, size_id: gable.sizes[0].id }, customer: { first_name: 'Eve', email: 'eve@test.com', phone: '6155558900' } });
   const meta = (await admin.get('/api/pos/meta')).data; const tpl = meta.templates.find(t => t.sale_type === 'cash' && t.roles.includes('customer'));
