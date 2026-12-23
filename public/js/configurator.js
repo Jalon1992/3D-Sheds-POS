@@ -696,7 +696,7 @@ function renderQuote() {
   <div class="lines">${lines.map(l => `<div class="line"><div>${esc(l.label)}${l.note ? `<small>${esc(l.note)}</small>` : ''}${l.wall && WALLS.includes(l.wall) ? `<small>${esc(l.wall)} wall${l.detail ? ' · ' + esc(l.detail) : ''}</small>` : l.detail ? `<small>${esc(l.detail)}</small>` : ''}</div><div class="${l.amount < 0 ? 'neg' : ''}">${sp ? (l.note === 'Standard' ? 'Included' : fmt(l.amount)) : ''}</div></div>`).join('')}
   ${sp ? (n => `<div class="line"><div>Delivery</div><div>${n.delivery ? `<small class="pnote">${esc(n.delivery)}</small>` : fmt(p.delivery)}</div></div>
   <div class="line"><div>${n.tax ? 'Tax' : `Tax (${p.tax_rate}%)`}</div><div>${n.tax ? '<small class="pnote">Not included</small>' : fmt(p.tax)}</div></div>`)(priceNotes(S(), p)) : ''}
-  ${sp ? `<div class="line tot"><div>Total</div><div>${fmt(p.total)}</div></div>` : ''}
+  ${sp ? `<div class="line tot"><div>Total</div><div>${fmt(p.total)}${priceNotes(S(), p).tax ? ' <small class="pnote">+ Tax</small>' : ''}</div></div>` : ''}
   ${p.dealer ? `<div class="line"><div><small>Dealer lot</small>${esc(p.dealer.name)}</div><div></div></div>` : ''}</div>
   <form class="form" id="qform" novalidate>
     <div class="field"><label>First name *</label><input name="first_name" autocomplete="given-name" required${v('first_name')}></div>
