@@ -333,7 +333,7 @@ async function quoteDetail(id, refresh) {
       <div class="plan-prev"><img src="${planUrl(x.id)}" alt="Floor plan"></div>
       <h3 style="margin:18px 0 6px">Line items</h3><div class="lines">${x.pricing_lines.map(l => `<div class="ln"><div>${esc(l.label)}${l.note ? `<small>${esc(l.note)}</small>` : ''}${l.wall ? `<small>${esc(l.wall)}${l.detail ? ' · ' + esc(l.detail) : ''}</small>` : l.detail ? `<small>${esc(l.detail)}</small>` : ''}</div><div>${fmt(l.amount)}</div></div>`).join('')}
       ${x.pricing.delivery ? `<div class="ln"><div>Delivery</div><div>${fmt(x.pricing.delivery)}</div></div>` : ''}${x.pricing.tax ? `<div class="ln"><div>Tax</div><div>${fmt(x.pricing.tax)}</div></div>` : ''}
-      <div class="ln tot"><div>Total</div><div>${fmt(x.pricing.total)}</div></div></div>
+      <div class="ln tot"><div>Total</div><div>${fmt(x.pricing.total)}${x.pricing.tax > 0 ? '' : ' <small>+ Tax</small>'}</div></div></div>
     </div><div>
       <div class="card card-pad"><dl class="kv">
         <dt>Name</dt><dd>${esc(c.full_name)}</dd><dt>Email</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd>
