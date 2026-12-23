@@ -2,6 +2,7 @@
 // (so nobody can change them), followed by the drawing set the customer's browser rendered
 // (3D view, elevations, floor plan) when it sent one. Used for GoHighLevel and the admin download.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { priceNotes } from '../public/js/shared/pricing.js';
 
 const INK = rgb(0.09, 0.125, 0.114), MUTED = rgb(0.42, 0.47, 0.46), LINE = rgb(0.894, 0.91, 0.902), BAND = rgb(0.953, 0.961, 0.957), GREEN = rgb(0.024, 0.463, 0.278);
 const W = 792, H = 612, M = 40; // US letter, landscape (matches the drawing set)
@@ -26,7 +27,7 @@ function wrap(font, text, size, maxW) {
  * @param {object} o { quote: formatted quote (formatQuote), lines: pricing lines, company, terms, showTier, drawings?: Buffer }
  * @returns {Promise<Uint8Array>}
  */
-export async function buildQuotePdf({ quote, lines = [], company = '', terms = '', showTier = true, drawings = null }) {
+export async function buildQuotePdf({ quote, lines = [], company = '', terms = '', showTier = true, drawings = null, settings = {} }) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Quote ${quote.number}`); pdf.setCreator('3D Shed Builder'); if (company) pdf.setAuthor(company);
   const reg = await pdf.embedFont(StandardFonts.Helvetica), bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -81,9 +82,11 @@ export async function buildQuotePdf({ quote, lines = [], company = '', terms = '
   const p = quote.pricing || {}, tx = M + (W - 2 * M) * 0.62;
   if (y < M + 140) newPage();
   y -= 8;
-  for (const [k, v] of [['Subtotal', p.subtotal], ...(p.delivery ? [['Delivery', p.delivery]] : []), ...(p.tax ? [[`Tax (${p.tax_rate}%)`, p.tax]] : [])]) { text(k, tx, y); text(money(v), colAmt - 6, y, { align: 'right' }); y -= 15; }
+  // no delivery fee: the shop's delivery wording; no tax: "Not included", and the total reads "+ Tax"
+  const pn = priceNotes(settings, p);
+  for (const [k, v] of [['Subtotal', p.subtotal], ['Delivery', pn.delivery || p.delivery], pn.tax ? ['Tax', 'Not included'] : [`Tax (${p.tax_rate}%)`, p.tax]]) { text(k, tx, y); text(typeof v === 'string' ? v : money(v), colAmt - 6, y, { align: 'right' }); y -= 15; }
   page.drawLine({ start: { x: tx, y: y + 9 }, end: { x: W - M, y: y + 9 }, thickness: 0.8, color: INK });
-  y -= 8; text('Total', tx, y, { size: 13, font: bold }); text(money(p.total), colAmt - 6, y, { size: 13, font: bold, align: 'right' });
+  y -= 8; text('Total', tx, y, { size: 13, font: bold }); text(money(p.total) + (pn.tax ? ' + Tax' : ''), colAmt - 6, y, { size: 13, font: bold, align: 'right' });
   y -= 26;
 
   // notes, terms, links

@@ -148,7 +148,7 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
     doc.text('Quoted price - itemized on sheet 2', area.x + 12, by + 18);
     doc.setFontSize(9); doc.text(hl.charAt(0).toUpperCase() + hl.slice(1), area.x + 12, by + 32);   // "Free delivery within 50 miles, tax not included"
     doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...INK);
-    doc.text(money(quote.pricing.total), area.x + imgW - 12, by + 27, { align: 'right' });
+    doc.text(money(quote.pricing.total) + (priceNotes(catalog.settings, quote.pricing).tax ? ' + Tax' : ''), area.x + imgW - 12, by + 27, { align: 'right' });
   }
   frame(doc, meta, '3D VIEW & SPECIFICATIONS', 1, total);
 
@@ -195,7 +195,7 @@ export async function buildDrawingPackage(catalog, quote, { company = '', withPr
     doc.setTextColor(...INK);
     for (const [k, v] of tot) { doc.text(k, tx, py); doc.text(typeof v === 'string' ? v : money(v), colAmt - 6, py, { align: 'right' }); py += 15; }
     doc.setDrawColor(...INK); doc.setLineWidth(0.8); doc.line(tx, py - 9, area.x + area.w, py - 9);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('Total', tx, py + 6); doc.text(money(quote.pricing.total), colAmt - 6, py + 6, { align: 'right' });
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.text('Total', tx, py + 6); doc.text(money(quote.pricing.total) + (pn.tax ? ' + Tax' : ''), colAmt - 6, py + 6, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...MUTED);
     if (terms) doc.text(doc.splitTextToSize(terms, area.w * 0.55), area.x, area.y + area.h - 40);
     frame(doc, meta, 'QUOTE & PRICING', sheet, total);
