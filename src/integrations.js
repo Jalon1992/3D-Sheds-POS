@@ -203,7 +203,7 @@ export const ghlPdfOn = (s = getSettings()) => !!(s.ghl_enabled && s.ghl_token &
 /** The company's quote PDF for a stored quote (pricing page + drawings, when the browser sent them). */
 export async function quotePdfBytes(q, baseUrl, drawings = null) {
   const s = getSettings();
-  return buildQuotePdf({ quote: formatQuote(q, baseUrl), lines: q.pricing?.lines || [], company: s.company_name || '', terms: s.quote_terms || '', drawings });
+  return buildQuotePdf({ quote: formatQuote(q, baseUrl), lines: q.pricing?.lines || [], company: s.company_name || '', terms: s.quote_terms || '', drawings, settings: s });
 }
 /** Stored copy, if this quote's PDF has been made. */
 export function storedQuotePdf(q) {
